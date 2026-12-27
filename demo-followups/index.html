@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo Follow-Ups</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: one column inbox. Summary strip, "To send" cards (one open at a time), then "Sent" list. */
+:root{
+  --bg:#fdf2f6; --surface:#ffffff; --ink:#2a1420; --muted:#86606f; --line:#f3d3e0;
+  --accent:#d6336c; --accent-soft:#fde4ee; --on-accent:#ffffff;
+  --warn:#a35a00; --warn-soft:#fff3e0; --ok:#1d7a46; --ok-soft:#e6f4ec; --bad:#b42318;
+  --font-body:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1a0f14; --surface:#24161d; --ink:#f6e8ee; --muted:#c29aab; --line:#3d2530;
+    --accent:#f48fb1; --accent-soft:#3d1a2a; --on-accent:#2a0f1a; --warn:#f0b35c; --warn-soft:#33270f;
+    --ok:#6fd39b; --ok-soft:#14301f; --bad:#ff8a80; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1a0f14; --surface:#24161d; --ink:#f6e8ee; --muted:#c29aab; --line:#3d2530;
+  --accent:#f48fb1; --accent-soft:#3d1a2a; --on-accent:#2a0f1a; --warn:#f0b35c; --warn-soft:#33270f;
+  --ok:#6fd39b; --ok-soft:#14301f; --bad:#ff8a80; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-body)}
+.wrap{max-width:880px;margin:0 auto;padding:24px 16px 64px;display:flex;flex-direction:column;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+h1{font-size:26px;font-weight:600;margin:0;color:var(--accent);text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+.counts{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-size:12px;font-weight:500;padding:3px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-variant-numeric:tabular-nums}
+.chip.warn{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.chip.ok{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.chip.acc{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+button,.btn{font:500 13px/1 var(--font-body);padding:8px 12px;border-radius:7px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+button:hover,.btn:hover{border-color:var(--muted)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,.btn:focus-visible,textarea:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+section{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 1px 3px rgba(214,51,108,.08);overflow:hidden}
+.card>summary{list-style:none;cursor:pointer;padding:14px 16px;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}
+.card>summary::-webkit-details-marker{display:none}
+.co{font-weight:600;font-size:16px}
+.meta{color:var(--muted);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 10px;grid-column:1/-1}
+.flags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.body{border-top:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px}
+label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.field{display:flex;flex-direction:column;gap:6px}
+input[type=text],textarea{width:100%;font:14px/1.55 var(--font-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+textarea.email{min-height:300px;resize:vertical;font-family:var(--font-body)}
+.recips{font-size:13px;color:var(--muted);word-break:break-word}
+.recips b{color:var(--ink);font-weight:500}
+.ask{display:flex;gap:8px}
+.ask input{flex:1}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.spacer{flex:1}
+.status{font-size:13px;color:var(--muted)}
+.status.err{color:var(--bad)}
+.status.good{color:var(--ok)}
+.confirm{background:var(--warn-soft);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:13px}
+.confirm ul{margin:4px 0 0;padding-left:18px}
+.mats{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
+.mats li{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.mats li.done .mt{text-decoration:line-through;color:var(--muted)}
+.mats .mt{flex:1;font-size:14px}
+.mats .ms{font-size:12px;color:var(--muted)}
+.mats a{color:var(--accent)}
+.note{font-size:13px;color:var(--muted);white-space:pre-wrap}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:10px;padding:20px;color:var(--muted);font-size:14px}
+.sent{background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.sent .item{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:10px 16px;border-top:1px solid var(--line);font-size:14px}
+.sent .item:first-child{border-top:0}
+.sent .when{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.btn.primary-link{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.create{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.ghost{border-color:transparent;color:var(--muted)}
+.qchip.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.qchip{border-radius:999px;padding:6px 11px;font-size:12px}
+.addlink input{flex:1;min-width:140px}
+#todo{display:flex;flex-direction:column;gap:10px}
+.grp{margin:6px 0 0;font-size:13px;font-weight:600;color:var(--ink)}
+.banner{background:var(--warn-soft);color:var(--warn);padding:10px 14px;border-radius:8px;font-size:14px}
+.banner.demo-banner{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--accent-soft);color:var(--accent)}
+.xbtn{padding:4px 9px;font-size:12px;border-radius:999px;color:var(--muted)}
+.xbtn:hover{color:var(--accent);border-color:var(--accent)}
+.closed .item{align-items:center}
+.closed .item button{padding:5px 10px;font-size:12px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.2);z-index:10;max-width:calc(100% - 32px)}
+#toast[hidden]{display:none}
+#toast button{background:transparent;color:var(--bg);border-color:var(--bg);padding:6px 10px}
+a{color:var(--accent)}
+@media (max-width:480px){.card>summary{grid-template-columns:1fr}.flags{justify-content:flex-start}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Demo Follow-Ups</h1>
+      <p class="sub" id="sub">Claude drafts a follow-up after each call. Edit it here, push it to Outlook, send from Outlook.</p>
+    </div>
+    <div class="row">
+      <div class="counts" id="counts"></div>
+      <button id="checkSent" type="button">Check what I've sent</button>
+    </div>
+  </header>
+  <div class="banner demo-banner" role="note"><span><b>Demo mode.</b> Every company, person, email and date here is fictional. Outlook and Claude are simulated, and changes save in this browser only.</span><button type="button" id="demoReset">Reset demo data</button></div>
+  <div id="banner"></div>
+  <section aria-labelledby="todo-h">
+    <h2 id="todo-h">To send</h2>
+    <div id="todo"><div class="empty">Loading your follow-ups…</div></div>
+  </section>
+  <section aria-labelledby="sent-h">
+    <h2 id="sent-h">Sent (last 14 days)</h2>
+    <div id="sent"></div>
+  </section>
+  <section aria-labelledby="closed-h">
+    <h2 id="closed-h">Closed out (no follow-up needed)</h2>
+    <div id="closed"></div>
+  </section>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden><span id="toastMsg"></span><button type="button" id="toastUndo">Undo</button></div>
+<script>
+/* ================= CONFIGURATION (fill in for your own setup) ================= */
+const DEMO={rep:"Alex Rivera",repFirst:"Alex",org:"ExampleCo"};  // demo values
+const ME = "<YOUR_EMAIL>";            // your mailbox address, used to spot sent mail
+const M365 = "Microsoft 365";         // connector name for Outlook
+const PAGE_URL="<THIS_PAGE_URL>";     // this page's link, so chat prompts can write back to it
+const PAGE_SLUG="<THIS_PAGE_SLUG>";   // this page's artifact slug
+const CRM_BCC="<CRM_BCC_ADDRESS>";    // your CRM's email-logging BCC address
+const STYLE = `${DEMO.rep} is an Account Executive at ${DEMO.org}. Their follow-up emails:
+- First demos: "Hi [first names of everyone on the call]," then "Great meeting you today." then "Next steps:" with "* " bullets, then "Recap:" with 1-3 "* " bullets (prospect's pain/blocker and goal, in their terms), then one short closing line, then "Best," and "${DEMO.repFirst}" on separate lines.
+- Later calls (trial check-ins, etc.): same greeting, "Great catching up today.", "Next steps:" bullets only (no Recap); bullets can address a person directly ("Sam - ..."). Short closing line, "Best," "${DEMO.repFirst}".
+- Plain text only. No bold, no markdown headers. Every bullet starts with a capital letter. Short lines. No hedging ("just", "I think maybe"), no filler openers.
+- Never invent commitments, numbers or dates. Keep any [CONFIRM: ...] placeholders unless the instruction resolves them.`;
+
+let db=null, mcp=null, sample=null;
+let items=[];           // [{id, ...data}]
+let openId=null;
+const local={};         // id -> {subject, body, dirty, prevBody, msg, msgCls, busy}
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtDate=d=>{if(!d)return"";const x=new Date(d.length===10?d+"T12:00:00":d);return isNaN(x)?d:x.toLocaleDateString(undefined,{month:"short",day:"numeric"})};
+const normSubj=s=>String(s||"").replace(/^\s*((re|fw|fwd)\s*:\s*)+/i,"").trim().toLowerCase();
+
+// Outlook search returns several JSON objects back to back in one text block.
+function parseObjects(p){
+  if(Array.isArray(p))return p;
+  if(p&&typeof p==="object")return [p];
+  const t=String(p||""),out=[];let depth=0,start=-1,inStr=false,escp=false;
+  for(let i=0;i<t.length;i++){const c=t[i];
+    if(inStr){if(escp)escp=false;else if(c==="\\")escp=true;else if(c==='"')inStr=false;continue}
+    if(c==='"'){inStr=true;continue}
+    if(c==="{"){if(depth===0)start=i;depth++}
+    else if(c==="}"){depth--;if(depth===0&&start>=0){try{out.push(JSON.parse(t.slice(start,i+1)))}catch(e){}start=-1}}
+  }
+  return out;
+}
+function payloadOf(r){const p=r&&r.payload!==undefined?r.payload:r;return parseObjects(p)}
+function findId(r){
+  const objs=payloadOf(r);for(const o of objs){if(o.id)return o; if(o.messageId)return {id:o.messageId,webLink:o.webLink}}
+  // Draft tools answer in plain text: "id: ...\nwebLink: ..."
+  const t=[r&&typeof r.payload==="string"?r.payload:"",...((r&&r.content)||[]).map(c=>c.text||"")].join("\n");
+  const id=(t.match(/^\s*id:\s*(\S+)/m)||[])[1];const wl=(t.match(/^\s*webLink:\s*(\S+)/m)||[])[1];
+  return id?{id,webLink:wl}:null;
+}
+const SIGNATURE=`<p><br></p><div>${DEMO.rep}<br>Account Executive</div><div><YOUR_SIGNATURE_DETAILS></div>`;
+
+// Plain text with "* " bullets -> Outlook-safe HTML.
+function toHtml(text){
+  const lines=String(text).replace(/\r/g,"").split("\n");let html="",inList=false;
+  for(const raw of lines){const l=raw.trimEnd();const m=l.match(/^\s*[\*\-•]\s+(.*)$/);
+    if(m){if(!inList){html+="<ul>";inList=true}html+="<li>"+esc(m[1])+"</li>";continue}
+    if(inList){html+="</ul>";inList=false}
+    if(l.trim()==="")continue;html+="<p>"+esc(l)+"</p>";
+  }
+  if(inList)html+="</ul>";return html+SIGNATURE;
+}
+
+function errText(e){
+  const c=e&&e.code;
+  if(c==="needs_reauth")return "Microsoft 365 needs reconnecting: claude.ai Settings → Connectors.";
+  if(c==="server_not_connected")return "Add Microsoft 365 in claude.ai Settings → Connectors.";
+  if(c==="not_in_manifest"||c==="approval_required"||c==="consent_required")return "This page needs your OK to use Outlook. Click the button again and allow it.";
+  if(c==="tool_error")return "Outlook said: "+String(e.message||"").slice(0,200);
+  if(c==="server_unavailable"||c==="upstream_error")return "Outlook didn't answer. The change may or may not have saved: open the draft in Outlook to check.";
+  if(c==="not_granted"||c==="capability_disabled")return "Outlook isn't available in this view. Open the page on claude.ai.";
+  return (e&&e.message)||"Something went wrong.";
+}
+
+function stateFor(it){
+  if(!local[it.id])local[it.id]={subject:it.subject||"",body:it.body||"",dirty:false,prevBody:null,msg:"",msgCls:"",busy:false};
+  const L=local[it.id];
+  if(!L.dirty){L.subject=it.subject||"";L.body=it.body||""}
+  return L;
+}
+
+function render(){
+  const todo=items.filter(i=>i.status!=="sent"&&i.status!=="skipped").sort((a,b)=>String(b.callDate).localeCompare(String(a.callDate)));
+  const cutoff=Date.now()-14*864e5;
+  const sent=items.filter(i=>i.status==="sent"&&new Date(i.sentAt||i.callDate).getTime()>=cutoff).sort((a,b)=>String(b.sentAt||"").localeCompare(String(a.sentAt||"")));
+  const owed=todo.reduce((n,i)=>n+(i.materials||[]).filter(m=>!m.done).length,0);
+  const review=todo.filter(i=>!i.draftId),inOutlook=todo.filter(i=>i.draftId);
+  const closed=items.filter(i=>i.status==="skipped").sort((a,b)=>String(b.closedAt||b.callDate||"").localeCompare(String(a.closedAt||a.callDate||""))).slice(0,25);
+  $("#counts").innerHTML=`<span class="chip warn">${review.length} to review</span><span class="chip">${inOutlook.length} in Outlook</span><span class="chip ok">${sent.length} sent</span>`;
+  $("#closed").innerHTML=closed.length?`<div class="sent closed">${closed.map(i=>`<div class="item"><span>${esc(i.company)} <span class="when">· ${esc(i.callType||"")} · Call ${fmtDate(i.callDate)}${i.closedAt?` · Closed ${fmtDate(i.closedAt)}`:""}</span></span><button type="button" data-restore="${esc(i.id)}">Restore</button></div>`).join("")}</div>`:`<div class="empty">Nothing closed out.</div>`;
+
+  if(!todo.length){$("#todo").innerHTML=`<div class="empty">You're clear. New follow-ups appear here within an hour or so of a call ending.</div>`}
+  else $("#todo").innerHTML=
+    (review.length?`<p class="grp">Review and push</p>${review.map(cardHtml).join("")}`:"")+
+    (inOutlook.length?`<p class="grp">In Outlook, waiting to send</p>${inOutlook.map(cardHtml).join("")}`:"");
+
+  $("#sent").innerHTML=sent.length?`<div class="sent">${sent.map(i=>`<div class="item"><span>${esc(i.company)} <span class="when">· ${esc(i.callType||"")}</span></span><span class="when">Sent ${fmtDate(i.sentAt)}</span></div>`).join("")}</div>`:`<div class="empty">Nothing sent in the last 14 days.</div>`;
+  wire();
+}
+
+function suggestions(it){
+  const co=(it.company||"").replace(/\s*\(example\)$/,"");
+  const owed=(it.materials||[]).filter(m=>!m.done&&m.status!=="Rep to do"&&m.status!=="linked in email")
+    .map(m=>({label:m.item,text:`Build "${m.item}" for ${co}.`}));
+  const seen=new Set(owed.map(o=>o.label.toLowerCase()));
+  return owed.concat(QUICK.filter(q=>!seen.has(q.label.toLowerCase())).map(q=>({label:q.label,text:q.text.replace(/\{company\}/g,co)})));
+}
+function cardHtml(it){
+  const L=stateFor(it);const sid=esc(it.id);
+  const edited=it.draftId&&it.editedAt&&it.pushedAt&&it.editedAt>it.pushedAt;
+  return `<details class="card" data-id="${sid}" ${openId===it.id?"open":""}>
+  <summary>
+    <span class="co">${esc(it.company||"Untitled")}</span>
+    <span class="flags">${it.draftId?(edited?'<span class="chip warn">Edited since push</span>':'<span class="chip ok">In Outlook</span>'):""}<span class="chip">${esc(it.callType||"")}</span><button type="button" class="xbtn" data-a="skip" title="No follow-up needed. You can undo or restore it.">Close out</button></span>
+    <span class="meta"><span>Call ${fmtDate(it.callDate)}</span><span>To ${esc((it.to||[]).join(", "))}</span></span>
+  </summary>
+  <div class="body">
+    <div class="field"><label for="subj-${sid}">Subject</label><input type="text" id="subj-${sid}" data-f="subject" value="${esc(L.subject)}" ${it.draftKind==="reply"?"disabled title='Replies keep the thread subject'":""}></div>
+    <div class="field"><label for="body-${sid}">Email</label><textarea class="email" id="body-${sid}" data-f="body">${esc(L.body)}</textarea></div>
+    <div class="ask"><input type="text" id="ask-${sid}" data-f="ask" aria-label="Ask Claude to edit" placeholder="Ask Claude to edit: tighten the recap, add pricing link…"><button type="button" data-a="ask" ${L.busy?"disabled":""}>Rewrite</button>${L.prevBody!==null?`<button type="button" data-a="undo">Undo</button>`:""}</div>
+    <div class="row">
+      <button type="button" class="primary" data-a="save" ${L.busy?"disabled":""}>${it.draftId?"Update Outlook draft":"Push to Outlook draft"}</button>
+      ${it.webLink?`<a class="btn" href="${esc(it.webLink)}" target="_blank" rel="noopener">Open in Outlook</a>`:""}
+      <span class="spacer"></span>
+      <button type="button" class="ghost" data-a="skip">Close out (no follow-up needed)</button>
+    </div>
+    <div class="status ${L.msgCls}" aria-live="polite">${esc(L.msg)}</div>
+    <div class="create">
+      <label for="cr-${sid}">Create</label>
+      <div class="chips">${suggestions(it).map((q,qi)=>`<button type="button" class="qchip${(L.create||"").includes(q.text)?" on":""}" data-a="quick" data-qi="${qi}">${esc(q.label)}</button>`).join("")}</div>
+      <textarea id="cr-${sid}" data-f="create" rows="2" placeholder="Pick one or more suggestions, describe what you need, or name one of your skills">${esc(L.create||"")}</textarea>
+      <div class="row"><a class="btn primary-link" data-a="openchat" href="#" target="_blank" rel="noopener">Build in Claude chat</a><span class="status cstatus" aria-live="polite">Copies a prompt with this call's notes. Paste it into a chat.</span></div>
+      <div class="promptbox" hidden><textarea rows="5" readonly aria-label="Prompt"></textarea></div>
+    </div>
+  </div>
+</details>`;
+}
+
+function setMsg(id,msg,cls){local[id].msg=msg;local[id].msgCls=cls||"";const el=document.querySelector(`details[data-id="${CSS.escape(id)}"] .status`);if(el){el.textContent=msg;el.className="status "+(cls||"")}}
+function setBusy(id,b){local[id].busy=b;document.querySelectorAll(`details[data-id="${CSS.escape(id)}"] button[data-a="save"],details[data-id="${CSS.escape(id)}"] button[data-a="ask"],details[data-id="${CSS.escape(id)}"] button[data-a="build"]`).forEach(x=>x.disabled=b)}
+
+function wire(){
+  document.querySelectorAll("details.card").forEach(d=>{
+    const id=d.dataset.id;
+    d.addEventListener("toggle",()=>{if(d.open){openId=id;document.querySelectorAll("details.card[open]").forEach(o=>{if(o!==d)o.open=false})}else if(openId===id)openId=null});
+    d.querySelectorAll("[data-f=subject],[data-f=body]").forEach(f=>f.addEventListener("input",()=>{const L=local[id];L[f.dataset.f]=f.value;L.dirty=true;L.changedSincePush=true;queueLocalSave(id)}));
+    d.querySelector("[data-f=ask]").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();doAsk(id)}});
+    const cr=d.querySelector("[data-f=create]"),open=d.querySelector("[data-a=openchat]");
+    const refreshLinks=()=>{const it=byId(id);if(!it)return;
+      const req=(cr.value||"").trim();
+      open.href=req?chatUrl(createPrompt(it,req)):"#";open.setAttribute("aria-disabled",req?"false":"true")};
+    cr.addEventListener("input",()=>{local[id].create=cr.value;refreshLinks()});
+    const copyThen=async(e,text,label)=>{
+      const cs=d.querySelector(".cstatus");const say=(m,c)=>{if(cs){cs.textContent=m;cs.className="status cstatus "+c}else setMsg(id,m,c)};
+      try{await navigator.clipboard.writeText(text);say(`${label} copied. If a chat didn't open with it filled in, open a new Claude chat and paste (Cmd+V).`,"good")}
+      catch(err){say("Couldn't copy automatically. Copy the prompt from the box below.","err")}
+      const box=d.querySelector(".promptbox");if(box){box.hidden=false;box.querySelector("textarea").value=text}
+    };
+    open.addEventListener("click",e=>{const req=(cr.value||"").trim();if(!req){e.preventDefault();cr.focus();setMsg(id,"Describe what you need first, or pick a quick option.","");return}
+      copyThen(e,createPrompt(byId(id),req),"Prompt")});
+    refreshLinks();
+    d.querySelectorAll("[data-a]").forEach(b=>{
+      const a=b.dataset.a;
+      if(a==="mat")b.addEventListener("change",()=>toggleMat(id,+b.dataset.ix,b.checked));
+      else if(a==="openchat"||a==="editchat")return;
+      else if(a==="quick"||a==="usemat")b.addEventListener("click",()=>{const it=byId(id);
+        const t=suggestions(it)[+b.dataset.qi].text;const lines=(cr.value||"").split("\n").filter(x=>x.trim());
+        const ix=lines.findIndex(x=>x.replace(/^\s*-\s*/,"")===t);
+        if(ix>=0)lines.splice(ix,1);else lines.push(t);
+        cr.value=lines.length>1?lines.map(x=>"- "+x.replace(/^\s*-\s*/,"")).join("\n"):(lines[0]||"").replace(/^\s*-\s*/,"");
+        b.classList.toggle("on",ix<0);
+        local[id].create=cr.value;refreshLinks();cr.focus()});
+      else if(a==="copyprompt")b.addEventListener("click",e=>{const req=(cr.value||"").trim();if(!req){cr.focus();return}
+        copyThen(e,createPrompt(byId(id),req),"Prompt")});
+      else if(a==="addmat")b.addEventListener("click",()=>addMaterial(id,d));
+      else b.addEventListener("click",e=>{if(b.closest("summary")){e.preventDefault();e.stopPropagation()}({ask:doAsk,save:doSave,undo:doUndo,sent:()=>setStatus(id,"sent"),skip:closeOut})[a](id)});
+    });
+  });
+}
+const byId=id=>items.find(i=>i.id===id);
+
+const QUICK=[
+  {label:"Coverage snapshot",text:"Coverage snapshot for {company}: how many of their target accounts and decision makers match what they care about (pull from the call notes)."},
+  {label:"Data validation one-pager",text:"One-pager for {company} showing what their data validation process will look like: what we pull, how they verify it, timeline, and what success looks like. Use the call notes."},
+  {label:"ROI summary",text:"Short ROI summary for {company} using the numbers they shared on the call."},
+  {label:"Trial plan",text:"Simple trial plan for {company}: goals, who's testing, what they'll test, and the check-in date."},
+  {label:"Pricing summary",text:"Pricing summary for {company} based on what we discussed. Mark anything I need to confirm."}
+];
+function contextBlock(it){
+  return `Context: follow-up for my call with ${it.company} on ${it.callDate} (${it.callType||"call"}).
+Attendees: ${(it.to||[]).join(", ")}
+Call notes: ${it.callLink||"(none)"}
+${it.callSummary?`Summary:\n${it.callSummary}\n`:""}${(it.materials||[]).length?`Materials owed: ${(it.materials||[]).map(m=>m.item+" ("+(m.status||"")+")").join("; ")}\n`:""}`;
+}
+function createPrompt(it,req){
+  const many=req.split("\n").filter(x=>/^\s*-\s+/.test(x)).length>1;
+  return `${many?"Build each of these, one at a time, and give me a link for each:\n":""}${req}
+
+${contextBlock(it)}
+Style for anything you make (one-pagers, plans, summaries): <YOUR_BRAND_GUIDELINES>. One page, short sections, big clear numbers, lots of white space.
+When each one is done, give me the link. If you can, also add it to the materials list on my Demo Follow-Ups page (${PAGE_URL}, artifact slug ${PAGE_SLUG}, record followups/${it.id}, field "materials": [{item, status:"drafted", link, done:false}]).`;
+}
+function editPrompt(it,body){
+  return `Help me edit this follow-up email. Keep my format (Next steps / Recap bullets, "Best, ${DEMO.repFirst}"). Don't send anything.
+
+${contextBlock(it)}
+Draft (${it.draftKind==="reply"?"reply-all in the existing thread":"new email"}, subject "${it.subject||""}", to ${(it.to||[]).join(", ")}, bcc ${CRM_BCC}):
+---
+${body}
+---
+
+When I say "push it", put it in Outlook as a draft (${it.draftKind==="reply"&&it.sourceMessageId?`reply-all to message id ${it.sourceMessageId}`:"new draft"}), add my signature, tag it "Follow-up: To send", and update my Demo Follow-Ups page (${PAGE_URL}, slug ${PAGE_SLUG}, record followups/${it.id}: body, draftId, webLink, pushedAt).`;
+}
+const chatUrl=p=>"https://claude.ai/new?q="+encodeURIComponent(p);
+
+async function doAsk(id){
+  const it=byId(id),L=local[id];const box=document.getElementById("ask-"+id);const ask=(box.value||"").trim();
+  if(!ask){box.focus();return}
+  if(!sample){setMsg(id,"Claude isn't available in this view. Open the page on claude.ai.","err");return}
+  setBusy(id,true);setMsg(id,"Claude is rewriting…","");
+  const prompt=`${STYLE}
+
+Call context (from the call notes):
+${it.callSummary||"(none)"}
+
+Materials owed: ${(it.materials||[]).map(m=>m.item+" ("+(m.status||"")+")").join("; ")||"none"}
+Items to confirm: ${(it.confirms||[]).join("; ")||"none"}
+
+Current email:
+<<<
+${L.body}
+>>>
+
+${DEMO.repFirst}'s instruction: ${ask}
+
+Return ONLY the full revised email body in plain text, from the greeting through "${DEMO.repFirst}". No preamble, no code fences.`;
+  try{
+    const r=await sample(prompt,{cache:false,modelTier:"default"});
+    let t=String(r.text||"").trim().replace(/^```[a-z]*\n?|```$/g,"").trim();
+    if(!t)throw {message:"Claude returned nothing. Try rephrasing."};
+    L.prevBody=L.body;L.body=t;L.dirty=true;box.value="";
+    render();queueLocalSave(id);setMsg(id,"Rewritten. Review it, then push to Outlook.","");
+  }catch(e){setMsg(id,e.code==="rate_limited"?"Too many requests. Wait a minute and try again.":(e.message||"Claude couldn't rewrite it."),"err")}
+  finally{setBusy(id,false)}
+}
+function doUndo(id){const L=local[id];if(L.prevBody===null)return;L.body=L.prevBody;L.prevBody=null;L.dirty=true;render();queueLocalSave(id);setMsg(id,"Rewrite undone.","")}
+
+async function doSave(id){
+  const it=byId(id),L=local[id];
+  if(!mcp){setMsg(id,"Outlook isn't available in this view. Open the page on claude.ai.","err");return}
+  clearTimeout(saveTimers[id]);
+  setBusy(id,true);setMsg(id,"Pushing to Outlook…","");
+  const html=toHtml(L.body);
+  try{
+    let patch={body:L.body,subject:L.subject,editedAt:new Date().toISOString(),pushedAt:new Date().toISOString()};
+    const first=!it.draftId;
+    if(it.draftKind==="reply"&&it.sourceMessageId){
+      // A reply's body can't be edited without losing the quoted thread, so each push makes a fresh reply-all draft and retires the old one.
+      const r=await mcp.callTool(M365,"outlook_create_reply_all_draft",{messageId:it.sourceMessageId,body:html,bodyType:"html"});
+      const got=findId(r);if(!got)throw {code:"tool_error",message:"Outlook didn't return the new draft's id."};
+      if((it.bcc||[]).length){try{await mcp.callTool(M365,"outlook_update_draft",{messageId:got.id,bcc:it.bcc})}catch(e){}}
+      if(it.draftId){try{await mcp.callTool(M365,"outlook_delete_draft",{messageId:it.draftId})}catch(e){}}
+      patch.draftId=got.id;if(got.webLink)patch.webLink=got.webLink;
+    }else if(first){
+      const args={subject:L.subject,body:html,bodyType:"html"};
+      if((it.to||[]).length)args.to=it.to; if((it.cc||[]).length)args.cc=it.cc; if((it.bcc||[]).length)args.bcc=it.bcc;
+      const r=await mcp.callTool(M365,"outlook_create_draft",args);
+      const got=findId(r);if(!got)throw {code:"tool_error",message:"Outlook didn't return the new draft's id."};
+      patch.draftId=got.id;if(got.webLink)patch.webLink=got.webLink;
+    }else{
+      await mcp.callTool(M365,"outlook_update_draft",{messageId:it.draftId,subject:L.subject,body:html,bodyType:"html"});
+    }
+    const did=patch.draftId||it.draftId;
+    try{await mcp.callTool(M365,"outlook_modify_labels",{messageId:did,addCategories:["Follow-up: To send"]})}catch(e){}
+    await db.doc("followups/"+id).update(patch);
+    L.dirty=false;L.prevBody=null;
+    setMsg(id,first?"Draft is in Outlook. Open it there to send.":"Outlook draft updated.","good");
+  }catch(e){setMsg(id,errText(e),"err")}
+  finally{setBusy(id,false)}
+}
+// Keep page edits safe even before pushing to Outlook.
+const saveTimers={};
+function queueLocalSave(id){
+  clearTimeout(saveTimers[id]);
+  saveTimers[id]=setTimeout(async()=>{const L=local[id];if(!L||!db)return;
+    try{await db.doc("followups/"+id).update({body:L.body,subject:L.subject,editedAt:new Date().toISOString()});L.dirty=false;
+      const it=byId(id);setMsg(id,it&&it.draftId?"Edits saved here. Push again to update the Outlook draft.":"Edits saved here.","")}catch(e){}
+  },1200);
+}
+
+let toastTimer=null,toastUndo=null;
+function showToast(msg,undo){
+  $("#toastMsg").textContent=msg;toastUndo=undo;$("#toastUndo").hidden=!undo;$("#toast").hidden=false;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$("#toast").hidden=true;toastUndo=null},10000);
+}
+$("#toastUndo").addEventListener("click",()=>{const u=toastUndo;$("#toast").hidden=true;toastUndo=null;clearTimeout(toastTimer);if(u)u()});
+async function closeOut(id){
+  const it=byId(id);if(!it)return;const prev=it.status||"to_send";
+  if(openId===id)openId=null;
+  try{await db.doc("followups/"+id).update({status:"skipped",closedAt:new Date().toISOString(),prevStatus:prev});
+    showToast(`Closed out ${it.company||"follow-up"}.`,()=>restore(id));}
+  catch(e){setMsg(id,"Couldn't close it out: "+(e.message||e.code),"err")}
+}
+async function restore(id){
+  const it=byId(id);const back=it&&it.prevStatus&&it.prevStatus!=="skipped"?it.prevStatus:"to_send";
+  try{await db.doc("followups/"+id).update({status:back,closedAt:null});showToast(`${(it&&it.company)||"Follow-up"} is back in To send.`,null)}
+  catch(e){showToast("Couldn't restore it. Try again.",null)}
+}
+$("#closed").addEventListener("click",e=>{const b=e.target.closest("[data-restore]");if(b){b.disabled=true;restore(b.dataset.restore)}});
+async function setStatus(id,status){
+  try{await db.doc("followups/"+id).update(status==="sent"?{status,sentAt:new Date().toISOString()}:{status});}
+  catch(e){setMsg(id,"Couldn't update: "+(e.message||e.code),"err")}
+}
+async function addMaterial(id,d){
+  const n=d.querySelector("[data-f=mname]"),l=d.querySelector("[data-f=mlink]");const name=(n.value||"").trim(),link=(l.value||"").trim();
+  if(!name){n.focus();return}
+  if(link&&!/^https?:\/\//i.test(link)){setMsg(id,"Links need to start with https://","err");l.focus();return}
+  const it=byId(id);const mats=(it.materials||[]).map(m=>({...m}));
+  const ex=mats.findIndex(m=>m.item.toLowerCase()===name.toLowerCase());
+  const entry={item:name,status:link?"drafted":"to build",done:false};if(link)entry.link=link;
+  if(ex>=0)mats[ex]={...mats[ex],...entry};else mats.push(entry);
+  try{await db.doc("followups/"+id).update({materials:mats});n.value="";l.value="";setMsg(id,"Added to materials.","good")}catch(e){setMsg(id,"Couldn't save that.","err")}
+}
+async function toggleMat(id,ix,done){
+  const it=byId(id);const mats=(it.materials||[]).map(m=>({...m}));if(!mats[ix])return;mats[ix].done=done;
+  try{await db.doc("followups/"+id).update({materials:mats})}catch(e){setMsg(id,"Couldn't save that checkbox.","err")}
+}
+
+// Mark follow-ups sent when a matching email shows up in your mailbox after the draft was made.
+async function checkSent(manual){
+  if(!mcp||!db)return;
+  const btn=$("#checkSent");btn.disabled=true;btn.textContent="Checking Outlook…";
+  let marked=0,failed=null;
+  for(const it of items.filter(i=>i.draftId&&i.status!=="sent"&&i.status!=="skipped")){
+    const who=(it.to||[])[0];if(!who)continue;
+    try{
+      const r=await mcp.callTool(M365,"outlook_email_search",{recipient:who,afterDateTime:it.createdAt||it.callDate,limit:15},{cache:false});
+      const want=normSubj(it.subject);
+      const hit=payloadOf(r).find(o=>o&&o.id&&o.id!==it.draftId&&o.sentDateTime&&(String(o.sender||"").toLowerCase()===ME||String(o.sender||"").toUpperCase().startsWith("/O="))&&normSubj(o.subject)===want&&(!it.createdAt||new Date(o.sentDateTime)>=new Date(it.createdAt)));
+      if(hit){await db.doc("followups/"+it.id).update({status:"sent",sentAt:hit.sentDateTime});marked++}
+    }catch(e){failed=e;break}
+  }
+  btn.disabled=false;btn.textContent="Check what I've sent";
+  if(failed)$("#banner").innerHTML=`<div class="banner">${esc(errText(failed))}</div>`;
+  else{$("#banner").innerHTML="";if(manual)$("#sub").textContent=marked?`Marked ${marked} as sent.`:"Checked Outlook. Nothing new sent.";}
+}
+$("#checkSent").addEventListener("click",()=>checkSent(true));
+
+/* ================= LIVE MODE =================
+   How the real page starts: it reads the database live and uses your Outlook
+   connector and Claude. Call startLive() instead of the demo start at the
+   bottom, and remove the DEMO MODE block. */
+async function startLive(){
+  if(!window.claude){$("#todo").innerHTML=`<div class="empty">Open this page on claude.ai to see your follow-ups.</div>`;return}
+  [db,mcp,sample]=await Promise.all([claude.use("db"),claude.use("mcp"),claude.use("sample")]);
+  if(!db){$("#todo").innerHTML=`<div class="empty">Sign in to claude.ai to see your follow-ups.</div>`;return}
+  let first=true;
+  const timer=setTimeout(()=>{if(first)$("#todo").innerHTML=`<div class="empty">Can't reach your follow-ups yet. Check your connection; this page keeps trying.</div>`},10000);
+  db.collection("followups").onSnapshot(snap=>{
+    items=snap.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));
+    if(!snap.metadata.fromCache)clearTimeout(timer);
+    render();
+    if(first&&!snap.metadata.fromCache){first=false;if(mcp)checkSent(false)}
+  },e=>{clearTimeout(timer);$("#todo").innerHTML=`<div class="empty">Couldn't load follow-ups (${esc(e.code)}). Reload the page.</div>`});
+}
+
+/* ================= DEMO MODE: fictional data + mock services =================
+   In the real page, window.claude provides three things: the page's database
+   (db), the user's connectors (mcp, here Outlook), and Claude itself (sample).
+   This demo replaces all three with local mocks. Every company, person, email
+   and date below is fictional; dates are generated relative to today. */
+const DEMO_KEY="followups-demo-v1";
+const _d=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.toISOString().slice(0,10)};
+const _t=n=>{const x=new Date();x.setDate(x.getDate()+n);return x.toISOString()};
+const _day=n=>{const x=new Date();x.setDate(x.getDate()+n);while(x.getDay()===0||x.getDay()===6)x.setDate(x.getDate()+1);return x.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"})};
+function demoSeed(){
+  const bcc=[CRM_BCC];
+  return {
+  "granola-demo-001":{company:"Northwind Logistics (example)",callDate:_d(0),callType:"First demo",draftKind:"new",subject:"Next Steps",
+    to:["priya.shah@northwind.example","marco.diaz@northwind.example"],cc:[],bcc,status:"to_send",createdAt:_t(0),
+    body:`Hi Priya and Marco,
+
+Great meeting you today.
+
+Next steps:
+
+* Trial account set up for both of you with [CONFIRM: credit amount] credits [CONFIRM: account created]
+* Marco to share the list of 200 target accounts so we can run coverage against it
+* I'll send a coverage summary for that list by ${_day(2)}
+* Trial review booked for ${_day(7)}, 10:00am PT
+
+Recap:
+
+* Reps spend the first hour of each day hunting for direct dials, and half the numbers bounce
+* Goal is a clean list of operations leaders at mid-size shippers, loaded into the CRM before Q2 planning
+
+Looking forward to seeing what the team finds.
+
+Best,
+${DEMO.repFirst}`,
+    confirms:["Credit amount for the trial","Trial account created"],
+    materials:[{item:"Coverage summary for their 200 target accounts",status:"to build",done:false},{item:"Set up trial accounts",status:"Rep to do",done:false}],
+    nextStep:"Trial review "+_day(7)+", 10:00am PT",
+    callSummary:"Priya (VP Sales) and Marco (Sales Ops). 12 SDRs. Pain: direct dials bounce, an hour a day lost to research. Goal: operations leaders at mid-size shippers in the CRM before Q2 planning. Uses a CRM plus a sequencing tool. Committed: trial accounts, coverage summary on their 200 accounts.",
+    callLink:"#demo"},
+  "fathom-demo-002":{company:"Bluefin Health (example)",callDate:_d(0),callType:"Follow-up call",draftKind:"reply",sourceMessageId:"demo-msg-002",subject:"Re: Next Steps",
+    to:["dana.okafor@bluefin.example","sam.lee@bluefin.example"],cc:[],bcc,status:"to_send",createdAt:_t(0),
+    body:`Hi Dana and Sam,
+
+Great catching up today.
+
+Next steps:
+
+* Sam - I'll extend the trial to ${_day(10)} so the West region team can test [CONFIRM: trial extended]
+* Dana - Security questionnaire answers are in the trust center: https://trust.example.com/
+* Pricing for 8 seats to you by ${_day(1)}
+* Decision call booked for ${_day(9)}, 1:00pm PT
+
+Shout if anything comes up before then.
+
+Best,
+${DEMO.repFirst}`,
+    confirms:["Trial extended","Add jordan.wu@bluefin.example to the thread?"],
+    materials:[{item:"Pricing for 8 seats",status:"to build",done:false},{item:"Extend the trial",status:"Rep to do",done:false},{item:"Security documentation",status:"linked in email",done:false}],
+    nextStep:"Decision call "+_day(9)+", 1:00pm PT",
+    callSummary:"Trial check-in. Dana (Head of RevOps), Sam (Sales Manager), Jordan (IT). 140 credits used of 250. East region happy; West region hasn't started. Security review needs the questionnaire. Asked for pricing on 8 seats.",
+    callLink:"#demo"},
+  "granola-demo-003":{company:"Cedar & Pine Studio (example)",callDate:_d(-1),callType:"First demo",draftKind:"new",subject:"Next Steps",
+    to:["lena.fischer@cedarpine.example"],cc:[],bcc,status:"to_send",createdAt:_t(-1),draftId:"demo-draft-003",webLink:"#demo",pushedAt:_t(-1),editedAt:_t(-1),
+    body:`Hi Lena,
+
+Great meeting you yesterday.
+
+Next steps:
+
+* Sample list of 25 marketing directors at hospitality groups to you by ${_day(1)}
+* Follow-up call booked for ${_day(4)}, 2:30pm PT
+
+Recap:
+
+* Your agency's outbound is built on a list that is two years old
+* Goal is five new retainer clients this year from hospitality
+
+Let me know if the sample is missing anything.
+
+Best,
+${DEMO.repFirst}`,
+    confirms:[],materials:[{item:"Sample list: 25 marketing directors at hospitality groups",status:"to build",done:false}],
+    nextStep:"Follow-up "+_day(4)+", 2:30pm PT",callSummary:"Lena (Founder). Agency outbound on an old list. Goal: five hospitality retainers this year.",callLink:"#demo"},
+  "fathom-demo-004":{company:"Harbor Freight Partners (example)",callDate:_d(-3),callType:"First demo",status:"sent",sentAt:_t(-2),subject:"Next Steps",to:["ops@harbor.example"],body:""},
+  "granola-demo-005":{company:"Quillon Software (example)",callDate:_d(-5),callType:"Follow-up call",status:"sent",sentAt:_t(-5),subject:"Re: Next Steps",to:["kim@quillon.example"],body:""},
+  "granola-demo-006":{company:"Ridgeway Foods (example)",callDate:_d(-8),callType:"First demo",status:"sent",sentAt:_t(-7),subject:"Next Steps",to:["amy@ridgeway.example"],body:""},
+  "fathom-demo-007":{company:"Orbit Analytics (example)",callDate:_d(-2),callType:"First demo",status:"skipped",closedAt:_t(-2),prevStatus:"to_send",body:"",notes:"No-show"},
+  "granola-demo-008":{company:"Lumen Dental Group (example)",callDate:_d(-6),callType:"Follow-up call",status:"skipped",closedAt:_t(-6),prevStatus:"to_send",body:""}
+  };
+}
+let STORE=(()=>{try{const s=localStorage.getItem(DEMO_KEY);if(s)return JSON.parse(s)}catch(e){}return demoSeed()})();
+const _listeners=[];
+function _persist(){try{localStorage.setItem(DEMO_KEY,JSON.stringify(STORE))}catch(e){}}
+function _emit(){const snap={docs:Object.keys(STORE).map(id=>({id,exists:true,data:()=>JSON.parse(JSON.stringify(STORE[id]))})),metadata:{fromCache:false}};_listeners.forEach(f=>f(snap))}
+const demoDb={
+  collection:()=>({onSnapshot:(cb)=>{_listeners.push(cb);setTimeout(_emit,0);return()=>{}}}),
+  doc:(path)=>{const id=path.split("/")[1];return {update:async(patch)=>{await new Promise(r=>setTimeout(r,150));if(!STORE[id])throw {code:"not_found",message:"No such follow-up."};
+    for(const[k,v]of Object.entries(patch)){if(v===null)delete STORE[id][k];else STORE[id][k]=v}_persist();_emit()}}}
+};
+let _draftN=100;
+const demoMcp={callTool:async(server,tool,args)=>{await new Promise(r=>setTimeout(r,500));
+  if(tool==="outlook_create_draft"||tool==="outlook_create_reply_all_draft"){_draftN++;return {payload:`id: demo-draft-${_draftN}\nwebLink: #demo`}}
+  if(tool==="outlook_email_search")return {payload:[]};
+  return {payload:{ok:true}}}};
+const demoSample=async(prompt)=>{await new Promise(r=>setTimeout(r,700));
+  const body=(prompt.match(/<<<\n([\s\S]*?)\n>>>/)||[])[1]||"";
+  // Simulated rewrite: drops the last Recap or Next steps bullet and tightens the closing line.
+  const lines=body.split("\n");const bullets=lines.map((l,i)=>/^\* /.test(l)?i:-1).filter(i=>i>=0);
+  if(bullets.length>2)lines.splice(bullets[bullets.length-1],1);
+  const out=lines.join("\n").replace(/\n\n([^\n*][^\n]*)\n\nBest,/,"\n\nAny questions, let me know.\n\nBest,");
+  return {text:out}};
+function demoReset(){try{localStorage.removeItem(DEMO_KEY)}catch(e){}location.reload()}
+document.getElementById("demoReset").addEventListener("click",demoReset);
+
+(()=>{
+  db=demoDb;mcp=demoMcp;sample=demoSample;
+  let first=true;
+  db.collection("followups").onSnapshot(snap=>{
+    items=snap.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));
+    render();
+    if(first){first=false;checkSent(false)}
+  });
+})();
+
+</script>
+</body>
+</html>
