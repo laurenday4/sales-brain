@@ -1,0 +1,21 @@
+// Captures the README images from the demo build (fictional data only).
+const {chromium}=require('playwright');const path=require('path');
+const ROOT=path.resolve(__dirname,'..');const PAGE='file://'+path.join(ROOT,'index.html');const OUT=path.join(ROOT,'docs','screenshots');
+(async()=>{const b=await chromium.launch();
+  const fresh=async(w=1100,h=900)=>{const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:2});const p=await ctx.newPage();
+    await p.goto(PAGE);await p.evaluate(()=>localStorage.clear());await p.reload();
+    await p.addStyleTag({content:'*{caret-color:transparent!important}'});await p.waitForTimeout(600);return p};
+  const fit=p=>p.evaluate(()=>document.querySelectorAll('textarea.email').forEach(t=>{t.style.height='auto';t.style.height=(t.scrollHeight+4)+'px'}));
+  const open=async(p,id)=>{await p.click(`details[data-id="${id}"] > summary .co`);await p.waitForTimeout(250);await fit(p)};
+  const el=async(p,sel,name)=>{await p.locator(sel).first().screenshot({path:path.join(OUT,name+'.png')})};
+  let p=await fresh();await p.screenshot({path:path.join(OUT,'01-overview.png'),fullPage:true});
+  await open(p,'granola-demo-001');await el(p,'details[data-id="granola-demo-001"]','02-first-demo');
+  await open(p,'fathom-demo-002');await el(p,'details[data-id="fathom-demo-002"]','03-follow-up-reply');
+  await p.fill('#ask-fathom-demo-002','Drop the pricing bullet, I will send it separately');await p.click('details[data-id="fathom-demo-002"] [data-a=ask]');
+  await p.waitForTimeout(1200);await fit(p);await el(p,'details[data-id="fathom-demo-002"] .body','04-rewrite');
+  await open(p,'granola-demo-001');await p.click('details[data-id="granola-demo-001"] [data-a=save]');await p.waitForTimeout(1200);await fit(p);
+  await el(p,'details[data-id="granola-demo-001"]','05-pushed');
+  await p.click('details[data-id="granola-demo-001"] .qchip >> nth=0');await p.click('details[data-id="granola-demo-001"] .qchip >> nth=3');await p.waitForTimeout(200);
+  await el(p,'details[data-id="granola-demo-001"] .create','06-create');
+  const m=await fresh(390,844);await m.screenshot({path:path.join(OUT,'07-mobile.png')});
+  await b.close();console.log('done')})();
