@@ -1,6 +1,6 @@
 # Sales Brain
 
-AI skills I've built with Claude to handle the prep and admin around selling. I'm an account executive, and each one starts from a real part of the job.
+AI skills I've built to orchestrate my sales workflows. I'm a founding account executive, and each one starts from a real pain I've felt.
 
 Take anything useful. Everything here is a generalized template: names, IDs and links are placeholders, and all examples are fictional.
 
