@@ -1,0 +1,1421 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Trial Hub (Demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: sticky command bar (sync + password + secure share) → attention strip → tabs (Sales-led / Inbound / To-do / Cleared) → priority-ranked rows that expand into detail */
+:root{
+  /* Sage & Clay (default) — light only by choice */
+  --bg:#f7f6f1; --surface:#ffffff; --sunk:#eeede5; --line:#e1dfd4;
+  --fg:#2c3530; --muted:#5f6b63; --faint:#8e978f;
+  --accent:#4f6f57; --accent-weak:#e5ede5; --on-accent:#ffffff;
+  --pop:#b0703f; --pop-weak:#f6e9de; --pop-ink:#8a4f30;
+  --good:#3f7a50; --good-weak:#e3f0e6; --warn:#a86a1f; --warn-weak:#f8ebd8; --bad:#a8473f; --bad-weak:#f7e3e0; --new:#8a4f30; --new-weak:#f6e9de;
+  --f-ui:"Figtree",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-display:"Fraunces",Georgia,"Times New Roman",serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:10px; color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:14.5px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:16px;padding-block:0 48px}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-inline:-16px;padding:12px 16px}
+.bar-in{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:baseline;gap:10px;min-width:0}
+.brand h1{margin:0;font-family:var(--f-display);font-size:24px;font-weight:600;letter-spacing:-.01em;color:var(--accent)}
+.sync{color:var(--muted);font-size:12.5px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pw{display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:4px 4px 4px 10px;flex-wrap:wrap}
+.pw label{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--faint)}
+.pw output{font-family:var(--f-mono);font-size:14px;min-width:15ch;user-select:all}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 10px;font-size:13px;font-weight:500;text-decoration:none;color:var(--fg);display:inline-flex;align-items:center;gap:4px}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.sm{padding:3px 8px;font-size:12px}
+.btn.ghost{border-color:transparent;background:none;color:var(--muted)}
+.btn.ghost:hover{color:var(--fg)}
+.btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.55;cursor:default}
+
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-block:18px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px}
+.stat b{display:block;font-size:22px;font-variant-numeric:tabular-nums;line-height:1.1}
+.stat span{color:var(--muted);font-size:12.5px}
+.stat.alert b{color:var(--bad)}
+.stat.warn b{color:var(--warn)}
+@media (max-width:640px){.strip{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap;align-items:flex-end}
+.tab{border:0;background:none;padding:8px 12px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab[aria-selected="true"]{color:var(--fg);border-color:var(--accent)}
+.tab .n{font-weight:500;color:var(--faint);margin-left:4px;font-variant-numeric:tabular-nums}
+.filter{margin-left:auto;padding-bottom:6px}
+.filter input{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 9px;width:150px;max-width:50vw}
+.hint{color:var(--muted);font-size:12.5px;margin:-4px 0 10px}
+
+.list{display:flex;flex-direction:column;gap:6px}
+.row{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.row.open{border-top-color:var(--accent);border-right-color:var(--accent);border-bottom-color:var(--accent)}
+.sum{display:grid;grid-template-columns:minmax(0,1.6fr) 100px minmax(0,1fr) minmax(0,2.2fr) 90px;gap:14px;align-items:center;padding:10px 14px;width:100%;border:0;background:none;text-align:left}
+.sum:hover{background:var(--sunk)}
+.row{border-left:5px solid var(--line)}
+.row.tier-hot{border-left-color:var(--pop)}
+.row.tier-warm{border-left-color:#d9b07a}
+.hot{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--pop-ink);background:var(--pop-weak);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.card.tier-hot{border-left:4px solid var(--pop)}.card.tier-warm{border-left:4px solid #d9b07a}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.sw{display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 10px;font-size:12.5px}
+.sw[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-weak)}
+.sw span{display:flex;gap:3px}.sw i{width:18px;height:18px;border-radius:50%;display:block;border:1px solid rgba(0,0,0,.06)}
+.co{min-width:0}
+.co strong{display:block;font-family:var(--f-display);font-weight:500;font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.co small{color:var(--muted);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.h-on-track{color:var(--good);background:var(--good-weak)}
+.h-at-risk{color:var(--warn);background:var(--warn-weak)}
+.h-stalled{color:var(--bad);background:var(--bad-weak)}
+.h-new{color:var(--new);background:var(--new-weak)}
+.cred{min-width:0}
+.cred .n{font-family:var(--f-mono);font-size:12.5px}
+.meter{height:5px;background:var(--sunk);border-radius:3px;margin-top:4px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent)}
+.meter.hi i{background:var(--warn)}
+.ns{min-width:0}
+.ns p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 7px;border-radius:4px;margin-top:3px}
+.c-ok{color:var(--good);background:var(--good-weak)}
+.c-bad{color:var(--bad);background:var(--bad-weak)}
+.c-warn{color:var(--warn);background:var(--warn-weak)}
+.c-muted{color:var(--muted);background:var(--sunk)}
+.c-acc{color:var(--accent);background:var(--accent-weak)}
+.todo-n{justify-self:end;font-size:12.5px;color:var(--muted);text-align:right}
+.todo-n b{color:var(--fg);font-size:15px}
+@media (max-width:820px){
+  .sum{grid-template-columns:minmax(0,1fr) auto;row-gap:6px}
+  .cred,.todo-n{display:none}
+  .ns{grid-column:1/-1}
+}
+
+.detail{border-top:1px solid var(--line);padding:16px 14px 18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media (max-width:820px){.detail{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:20px;min-width:0}
+.actions{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:12px;margin-top:-4px}
+.sec h3{margin:0 0 8px;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint);font-weight:600}
+.sec p{margin:0}
+.kv{display:grid;grid-template-columns:110px minmax(0,1fr);gap:6px 10px;align-items:center;margin:0}
+.kv dt{color:var(--muted);font-size:12.5px}
+.kv dd{margin:0;min-width:0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.copy{border:1px solid var(--line);background:var(--sunk);border-radius:5px;padding:2px 8px;font-family:var(--f-mono);font-size:12.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+.copy:hover{border-color:var(--accent)}
+.copy.done{border-color:var(--good);color:var(--good)}
+.field{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:4px 8px;min-width:0;flex:1}
+.contact{padding:10px 0;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
+.contact:first-of-type{border-top:0;padding-top:0}
+.contact .who{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.contact .who span{color:var(--muted);font-size:12.5px}
+.contact .lines{display:flex;flex-wrap:wrap;gap:6px}
+.none{color:var(--faint);font-style:italic}
+.checks{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.checks li{display:flex;align-items:flex-start;gap:4px}
+.flg{border:1px dashed var(--line);background:none;color:var(--faint);border-radius:999px;font-size:11px;font-weight:600;padding:2px 8px;margin-top:6px;white-space:nowrap;letter-spacing:.03em}
+.flg:hover{color:var(--fg);border-color:var(--muted)}
+.flg.today{border:1px solid transparent;background:var(--warn-weak);color:var(--warn)}
+.flg.asap{border:1px solid transparent;background:var(--bad-weak);color:var(--bad)}
+.today-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+@media (max-width:820px){.today-wrap{grid-template-columns:minmax(0,1fr)}}
+.tcol{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;border-top:4px solid var(--warn)}
+.tcol.asap{border-top-color:var(--bad)}
+.tcol h2{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:baseline}
+.tcol h2 span{font-weight:500;color:var(--faint);font-size:13px}
+.titem{display:flex;gap:6px;align-items:flex-start;border-top:1px solid var(--line);padding:6px 0}
+.titem:first-of-type{border-top:0}
+.titem label{flex:1;display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;cursor:pointer;min-width:0;padding:2px 0}
+.titem .co2{display:block;font-size:12px;color:var(--muted)}
+.titem .auto2{flex:1;display:flex;flex-direction:column;padding:2px 0 2px 26px;min-width:0}
+.stat.click{cursor:pointer}.stat.click:hover{border-color:var(--accent)}
+.ask{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:12px;display:flex;flex-direction:column;gap:8px}
+.ask .log{display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto}
+.msgq{align-self:flex-end;background:var(--accent);color:var(--on-accent);border-radius:12px 12px 2px 12px;padding:7px 11px;max-width:85%;white-space:pre-wrap}
+.msga{align-self:flex-start;background:var(--sunk);border-radius:12px 12px 12px 2px;padding:8px 12px;max-width:95%;white-space:pre-wrap;line-height:1.5}
+.msga.err{color:var(--bad)}
+.ask form{display:flex;gap:6px}
+.ask textarea{flex:1;min-height:38px;max-height:140px;resize:vertical;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 10px;font:inherit}
+.sugg{display:flex;flex-wrap:wrap;gap:6px}
+.sugg button{border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:3px 10px;font-size:12.5px;color:var(--muted)}
+.sugg button:hover{border-color:var(--accent);color:var(--fg)}
+.checks li label{flex:1;display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;padding:6px 6px;border-radius:6px;cursor:pointer;min-width:0}
+.checks li label:hover{background:var(--sunk)}
+.checks input{margin:2px 0 0;accent-color:var(--accent)}
+.checks .ev{display:block;color:var(--muted);font-size:12px}
+.checks .done .t{color:var(--muted);text-decoration:line-through}
+.tag{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;margin-left:6px}
+.x{border:0;background:none;color:var(--faint);padding:6px;font-size:14px;line-height:1}
+.x:hover{color:var(--bad)}
+.add{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.add input[type=text]{flex:1;min-width:140px}
+ul.b{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.score{overflow-x:auto}
+.score table{border-collapse:collapse;width:100%;font-size:13px;min-width:460px}
+.score th,.score td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.score th{font-size:11.5px;color:var(--faint);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.note{width:100%;min-height:70px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:8px;resize:vertical}
+.stage select,.form select{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:4px 6px;max-width:100%}
+.confirm{display:flex;gap:6px;flex-wrap:wrap;align-items:center;background:var(--warn-weak);padding:6px 8px;border-radius:6px;font-size:13px;margin-top:6px}
+.msg{font-size:12.5px;color:var(--muted)}
+.msg.err{color:var(--bad)}
+.next{background:var(--sunk);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.next p{margin:0}.row{position:relative}.rowx{position:absolute;top:4px;right:4px;z-index:2}.row>.sum{padding-right:30px}.it.today{background:#fff3c4;border-radius:6px;padding-left:8px;padding-right:4px;box-shadow:inset 3px 0 0 #e0a800}.todaytag{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#7a5600;background:#ffe08a;border-radius:999px;padding:1px 7px;margin-left:6px;vertical-align:1px}.row.today{background:#fffaeb}.chip.c-today{color:#7a5600;background:#ffe08a}.next .lbl{font-size:11.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.why{display:flex;flex-wrap:wrap;gap:4px}
+.form{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px 10px;align-items:center;background:var(--sunk);border-radius:var(--r);padding:12px}
+.form label{font-size:12.5px;color:var(--muted)}
+.form .full{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end}
+@media (max-width:520px){.form{grid-template-columns:minmax(0,1fr)}}
+.how{margin-top:8px;font-size:12.5px}.how summary{cursor:pointer;color:var(--accent)}.lost{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 10px;align-items:center;background:var(--sunk);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-top:8px}.lost h4{grid-column:1/-1;margin:0;font-size:14px}.lost label{font-size:12.5px;color:var(--muted)}.lost select,.lost input{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 8px;min-width:0;width:100%}.lost .full{grid-column:1/-1;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap;align-items:center}.req{color:var(--bad)}@media (max-width:520px){.lost{grid-template-columns:minmax(0,1fr)}}
+.steps{margin:0;padding-left:18px;color:var(--muted);font-size:12.5px;display:flex;flex-direction:column;gap:2px}
+
+.group{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:8px}
+.group header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:4px;flex-wrap:wrap}
+.group header strong{font-size:15px}
+.linkbtn{border:0;background:none;color:var(--accent);font-size:12.5px;padding:0}
+.addbar{display:flex;gap:6px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px;margin-bottom:12px}
+.addbar input[type=text]{flex:1;min-width:180px}
+.addbar select{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:4px 6px;max-width:100%}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:28px 20px;text-align:center;color:var(--muted)}
+.settings{margin-top:28px;display:flex;flex-direction:column;gap:8px;max-width:680px}
+.settings summary{cursor:pointer;color:var(--muted);font-weight:600}
+.settings .f{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.settings input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 9px}
+.pc{background:var(--surface);border:1px solid var(--accent);border-radius:var(--r);padding:14px;margin-top:16px;display:flex;flex-direction:column;gap:10px}
+.pc[hidden]{display:none}
+.pc h2{margin:0;font-size:16px}
+.pc form{display:flex;gap:8px;flex-wrap:wrap}
+.pc input[type=text]{flex:1;min-width:180px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:7px 10px}
+.pcres{display:flex;flex-direction:column;gap:6px}
+.pcd{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--bg)}
+.pcd.sel{border-color:var(--accent);background:var(--accent-weak)}
+.pcd strong{display:block}
+.pcgo{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.pcgo select{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 8px}
+.fu{border:1px solid var(--accent);border-radius:var(--r);padding:12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.fu .addr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fu .addr b{font-size:12px;color:var(--faint);width:28px}
+.fu input.subj{width:100%;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 8px}
+.fu textarea{width:100%;min-height:260px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:10px;font:inherit;line-height:1.5;resize:vertical}
+.fu .bar2{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.flag{font-size:12.5px;color:var(--warn);background:var(--warn-weak);border-radius:5px;padding:4px 8px}
+.trk{display:flex;align-items:flex-start;gap:0;margin:2px 0}
+.trk .st{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative;min-width:0}
+.trk .st::before{content:"";position:absolute;top:9px;left:-50%;width:100%;height:3px;background:var(--line);z-index:0}
+.trk .st:first-child::before{display:none}
+.trk .st.done::before,.trk .st.cur::before{background:var(--accent)}
+.trk .dot{width:20px;height:20px;border-radius:50%;background:var(--surface);border:3px solid var(--line);z-index:1;display:grid;place-items:center;font-size:11px;color:var(--on-accent)}
+.trk .done .dot{background:var(--accent);border-color:var(--accent)}
+.trk .cur .dot{border-color:var(--accent);background:var(--accent-weak);box-shadow:0 0 0 4px var(--accent-weak)}
+.trk .lb{font-size:11.5px;color:var(--muted);text-align:center;line-height:1.2}
+.trk .cur .lb{color:var(--fg);font-weight:600}
+.trk.mini .dot{width:10px;height:10px;border-width:2px}
+.trk.mini .st::before{top:4px;height:2px}
+.trk.mini .lb{display:none}
+.phasebtn{border:0;background:none;padding:0;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;z-index:1}
+.board{display:grid;grid-template-columns:repeat(5,minmax(200px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px}
+.colm{background:var(--sunk);border-radius:var(--r);padding:8px;display:flex;flex-direction:column;gap:6px;min-height:200px}
+.colm.over{outline:2px dashed var(--accent);outline-offset:-2px}
+.colm h3{margin:2px 4px 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);display:flex;justify-content:space-between}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:flex;flex-direction:column;gap:4px;cursor:grab}
+.card:hover{border-color:var(--accent)}
+.card strong{font-size:14px}
+.card .cr{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.card select{border:1px solid var(--line);background:var(--surface);border-radius:5px;font-size:12px;padding:2px 4px;max-width:100%}
+.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:8px 14px;border-radius:6px;font-size:13px;z-index:9}
+@media (prefers-reduced-motion:no-preference){.row{transition:border-color .15s}}
+/* to-do home */
+.qadd{display:flex;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--accent);border-radius:var(--r);padding:10px;margin-bottom:6px}
+.qadd input[type=text]{flex:1;min-width:200px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:8px 10px;font-size:15px}
+.qadd input[type=date]{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:6px 8px}
+.qhint{margin:0 0 16px;font-size:12.5px;color:var(--muted)}
+.now{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--bad);border-radius:var(--r);padding:12px 14px;margin-bottom:16px}
+.now h2,.cat h2{margin:0 0 6px;font-size:15px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.now h2 span,.cat h2 span{font-weight:500;color:var(--faint);font-size:13px}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:820px){.cats{grid-template-columns:minmax(0,1fr)}}
+.cat{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
+.cat.prospect{grid-column:1/-1}
+.cat .sub{margin:-2px 0 8px;font-size:12px;color:var(--faint)}
+.it{display:flex;gap:6px;align-items:flex-start;border-top:1px solid var(--line);padding:5px 0}
+.it:first-child{border-top:0}
+.it label{flex:1;display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;cursor:pointer;min-width:0;padding:2px 0}
+.it input[type=checkbox]{margin:3px 0 0;accent-color:var(--accent)}
+.it .t{overflow-wrap:anywhere}
+.it .meta{display:block;font-size:12px;color:var(--muted)}
+.it.done .t{color:var(--muted);text-decoration:line-through}
+.it .auto2{flex:1;padding:2px 0 2px 26px;min-width:0}
+.it select.mini{border:1px solid var(--line);background:var(--surface);border-radius:5px;font-size:11.5px;padding:1px 3px;max-width:96px}
+.cogrp{border-top:1px solid var(--line);padding:8px 0 4px}
+.cogrp:first-of-type{border-top:0;padding-top:0}
+.cogrp>header{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:2px}
+.cogrp>header strong{font-family:var(--f-display);font-weight:500;font-size:15.5px}
+.pre{font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--pop-ink);margin-right:4px}
+.nowflag{border:1px dashed var(--line);background:none;color:var(--faint);border-radius:999px;font-size:11px;font-weight:600;padding:1px 8px;margin-top:3px;white-space:nowrap}
+.nowflag.on{border:1px solid transparent;background:var(--bad-weak);color:var(--bad)}
+details.more{margin-top:4px}details.more summary{cursor:pointer;font-size:12.5px;color:var(--accent)}
+.status{display:inline-block;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ctl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;background:var(--sunk);border-radius:var(--r);padding:8px 12px}
+.ctl label{font-size:12.5px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.ctl select,.ctl input[type=text]{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:4px 8px}
+.ctl input[type=text]{min-width:220px;flex:1}
+/* opp management */
+.om{display:flex;flex-direction:column;gap:18px}
+.om h2{margin:0 0 4px;font-size:16px;display:flex;gap:8px;align-items:baseline}
+.om h2 span{font-weight:500;color:var(--faint);font-size:13px}
+.om .lead{margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+.co-row{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--bad);border-radius:var(--r);padding:10px 14px;display:flex;flex-direction:column;gap:6px}
+.co-row .top{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:baseline;justify-content:space-between}
+.co-row strong{font-family:var(--f-display);font-weight:500;font-size:16px}
+.co-row .facts{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--muted)}
+.co-row .acts{display:flex;flex-wrap:wrap;gap:6px}
+.re{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
+.re table{border-collapse:collapse;width:100%;min-width:640px;font-size:13.5px}
+.re th,.re td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+.re th{font-size:11.5px;color:var(--faint);font-weight:600;text-transform:uppercase;letter-spacing:.05em}
+.re tr.done td{color:var(--faint)}
+.re input{border:1px solid transparent;background:none;border-radius:5px;padding:3px 6px;width:100%;min-width:0}
+.re input:hover,.re input:focus{border-color:var(--line);background:var(--surface)}
+.re input[type=date]{width:auto}
+.readd{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-top:1px solid var(--line)}
+.readd input{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 8px;min-width:0}
+.sz{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;background:var(--sunk);border-radius:6px;padding:8px 10px;font-size:13px}
+.sz label{font-weight:600}
+.sz input,.sz select{border:1px solid var(--line);background:var(--surface);border-radius:5px;padding:3px 6px}
+.sz input{width:72px}
+.sz b{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.readd input[name=company]{flex:1 1 160px}.readd input[name=sdr]{flex:0 1 150px}.readd input[name=why]{flex:2 1 200px}
+/* key updates */
+.upd{display:flex;flex-direction:column;gap:16px}
+.uper{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.uper>header{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px}
+.uper>header h2{margin:0;font-family:var(--f-display);font-weight:500;font-size:19px}
+.uper>header span{color:var(--muted);font-size:12.5px}
+.ublk h3{margin:0 0 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--faint);font-weight:600}
+.ublk.asks{background:var(--pop-weak);border-radius:8px;padding:10px 12px}
+.ublk.asks h3{color:var(--pop-ink)}
+.urow{display:grid;grid-template-columns:150px minmax(0,1fr) 28px;gap:2px 10px;padding:4px 0;border-top:1px solid var(--line);align-items:start}
+.urow.q{grid-template-columns:18px 140px minmax(0,1fr) minmax(0,.6fr) 28px}
+.urow:first-of-type{border-top:0}
+.ublk.asks .urow{border-top-color:rgba(138,79,48,.15)}
+.uin{border:1px solid transparent;background:none;border-radius:5px;padding:4px 6px;width:100%;min-width:0;font:inherit;color:inherit;resize:none;field-sizing:content;line-height:1.45}
+.uin:hover,.uin:focus{border-color:var(--line);background:var(--surface)}
+.uin.co{font-family:var(--f-display);font-weight:500;font-size:15px}
+.uin.ans{color:var(--muted);font-style:italic}
+.uin.ans.has{color:var(--good);font-style:normal}
+.urow.done .uin:not(.ans){color:var(--muted);text-decoration:line-through}
+.urow input[type=checkbox]{margin:8px 0 0;accent-color:var(--pop)}
+.uhd{display:grid;grid-template-columns:18px 140px minmax(0,1fr) minmax(0,.6fr) 28px;gap:10px;font-size:11px;color:var(--pop-ink);opacity:.75;padding:0 6px 2px}
+.uhd span:first-child{grid-column:2}
+.uadd{border:1px dashed var(--line);background:none;color:var(--muted);border-radius:6px;padding:3px 10px;font-size:12.5px;margin-top:6px}
+.uadd:hover{color:var(--fg);border-color:var(--muted)}
+.uper>header .uin.ttl{font-family:var(--f-display);font-weight:500;font-size:19px;width:auto;flex:1;min-width:160px}
+.uper>header .uin.sub{font-size:12.5px;color:var(--muted);width:auto;flex:1;min-width:160px;text-align:right}
+.urow.m{grid-template-columns:90px 150px minmax(0,1fr) 28px}
+.urow.m{border-left:4px solid var(--line);padding-left:6px;border-radius:0}
+.urow.m.fd{border-left-color:var(--accent);background:var(--accent-weak)}
+.ulg{display:inline-flex;gap:12px;font-size:11.5px;color:var(--muted);text-transform:none;letter-spacing:0;font-weight:500;margin-left:10px}
+.ulg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:var(--line)}
+.ulg i.fd{background:var(--accent)}
+.ugrp{font-size:12px;font-weight:600;color:var(--muted);margin:8px 0 2px}
+.ugrp:first-of-type{margin-top:0}
+@media (max-width:640px){.urow.m{grid-template-columns:minmax(0,1fr) 28px}.urow,.urow.q{grid-template-columns:minmax(0,1fr) 28px}.urow.q input[type=checkbox]{display:none}.uhd{display:none}.uper>header .uin.sub{text-align:left}}
+/* one to-do list */
+.one{background:var(--surface);border:1px solid var(--line);border-top:4px solid var(--bad);border-radius:var(--r);padding:12px 14px;display:flex;flex-direction:column}
+.one>h2{margin:0;font-size:16px;display:flex;justify-content:space-between;align-items:baseline}
+.one>h2 span{font-weight:500;color:var(--faint);font-size:13px}
+.sh{margin:16px 0 2px;font-size:13.5px;font-weight:700;color:var(--fg);display:flex;justify-content:space-between;align-items:baseline;gap:8px;border-bottom:1px solid var(--line);padding-bottom:5px}
+.sh span{font-weight:500;color:var(--faint);font-size:12.5px}
+.sh+.msg,.sh+p{margin:6px 0 0}.sh+.list{margin-top:8px}
+.rbh,.rb{display:grid;grid-template-columns:18px minmax(0,1fr) minmax(0,.9fr) minmax(0,2fr) 128px 70px;gap:4px 8px;align-items:start}
+.rbh{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;padding:6px 0 2px}
+.rbh span:first-child{grid-column:2}
+.rb{border-top:1px solid var(--line);padding:4px 0}
+.rbh+.rb{border-top:0}
+.rb input[type=checkbox]{margin:7px 0 0;accent-color:var(--accent)}
+.rb input[type=text],.rb input[type=date]{border:1px solid transparent;background:none;border-radius:5px;padding:4px 6px;width:100%;min-width:0;font:inherit}
+.rb input[type=text]:hover,.rb input[type=text]:focus,.rb input[type=date]:hover,.rb input[type=date]:focus{border-color:var(--line);background:var(--surface)}
+.rb input.rbco{font-family:var(--f-display);font-weight:500;font-size:15px}
+.rb .rbx{display:flex;gap:2px;align-items:center;justify-content:flex-end}
+.rb .rbtag{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap;margin:-2px 0 2px 6px}
+.rb.done input[type=text]{color:var(--muted);text-decoration:line-through}
+.rbadd{display:flex;gap:6px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--line);margin-top:2px}
+.rbadd input{border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:5px 8px;min-width:0}
+.rbadd input[name=company]{flex:1 1 140px}.rbadd input[name=who]{flex:1 1 120px}.rbadd input[name=note]{flex:2 1 200px}
+@media (max-width:760px){.rbh{display:none}.rb{grid-template-columns:18px minmax(0,1fr) 70px}.rb .rbw,.rb .rbn,.rb .rbd{grid-column:2/3}.rb .rbx{grid-row:1;grid-column:3}}
+.two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:start;margin-bottom:14px}
+@media (max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.one.side{border-top-color:var(--accent)}
+.one.rbsec{border-top-color:var(--warn)}
+.sub2{margin:2px 0 8px;font-size:12px;color:var(--faint)}
+.demo-tag{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--pop-ink);background:var(--pop-weak);border-radius:999px;padding:2px 8px;align-self:center}
+.demo-banner{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--pop-weak);color:var(--pop-ink);border-radius:var(--r);padding:8px 12px;margin-top:14px;font-size:13px}
+.spam{margin-top:10px}.spam summary{cursor:pointer;color:var(--muted);font-weight:600;font-size:13px;padding:6px 0}
+</style>
+
+<div class="wrap">
+  <div class="bar"><div class="bar-in">
+    <div class="brand"><h1>Trial Hub</h1><span class="demo-tag">Demo</span><span class="sync" id="syncLine">Connecting…</span></div>
+    <div class="tools">
+
+      <div class="pw" title="Generated in your browser. Paste it into your password-sharing tool, then send the link.">
+        <label for="pwOut">Temp password</label>
+        <output id="pwOut" class="mono" aria-live="polite"></output>
+        <button class="btn sm" id="pwNew" type="button">New</button>
+        <button class="btn sm" id="pwCopy" type="button">Copy</button>
+        <a class="btn sm primary" id="bwLink" href="https://secure-share.example.com/new" target="_blank" rel="noopener">Secure Send ↗</a>
+      </div>
+      <a class="btn" href="https://usage.example.com/dashboard" target="_blank" rel="noopener">Usage dash ↗</a>
+      
+      <button class="btn" id="refreshBtn" type="button">Refresh now</button>
+    </div>
+  </div></div>
+
+  <div class="demo-banner" role="note"><span><b>Demo mode.</b> Every company, person, deal value and date here is synthetic. Integrations are simulated, and changes save in this browser only.</span><button class="btn sm" id="demoReset" type="button">Reset demo data</button></div>
+  <div class="strip" id="strip"></div>
+
+  <div class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-tab="prio" type="button">Priorities<span class="n" id="n-prio"></span></button>
+    <button class="tab" role="tab" data-tab="todo" type="button">To-do<span class="n" id="n-todo"></span></button>
+    <button class="tab" role="tab" data-tab="trial" type="button">Trials<span class="n" id="n-trial"></span></button>
+    <button class="tab" role="tab" data-tab="validation" type="button">Data validation<span class="n" id="n-validation"></span></button>
+    <button class="tab" role="tab" data-tab="closing" type="button">Closing<span class="n" id="n-closing"></span></button>
+    <button class="tab" role="tab" data-tab="inbound" type="button">Inbound<span class="n" id="n-inbound"></span></button>
+    <button class="tab" role="tab" data-tab="opps" type="button">Opp management<span class="n" id="n-opps"></span></button>
+    <button class="tab" role="tab" data-tab="updates" type="button">Key updates<span class="n" id="n-updates"></span></button>
+    <div class="filter"><input id="q" type="search" placeholder="Find a trial or contact" aria-label="Find a trial or contact"></div>
+  </div>
+  <p class="hint" id="hint"></p>
+
+  <main id="view"><div class="empty">Loading your trials…</div></main>
+
+  <details class="settings" id="settings">
+    <summary>Settings</summary>
+    <label for="bwUrl" class="msg">Secure-share page (the address where you create a password link). Saved on this device.</label>
+    <div class="f"><input id="bwUrl" type="url"><button class="btn" id="bwSave" type="button">Save</button></div>
+    
+    <p class="msg">Priority color: clay edge = top priority, gold edge = medium, no color = lower. It weighs ICP fit, engagement, deal size, next step timing and deal health. Pinned trials always sit on top.</p>
+    <p class="msg">Close-out rule: a trial lands in Opp management the day it ends (or is cancelled) and the deal is still open. A trial only lands there once it has ended and nothing is moving: no meeting booked and no reply or call for 10 days. “Still working it” keeps one off the list.</p>
+    <span class="msg" id="setMsg"></span>
+  </details>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+/* ================= DEMO MODE: synthetic data + mock services =================
+   Everything below is invented. Companies use reserved .example domains, phones use
+   the 555-01xx fictional range, and dates are generated relative to "today" so the
+   demo always looks current. No network calls are made. */
+const DEMO={rep:"Alex Rivera",repFirst:"Alex",ownerId:"rep-001",org:"ExampleCo"};
+const DEMO_KEY="trialhub-demo-v1";
+const _d=n=>{const x=new Date(Date.now()+n*864e5);return x.toLocaleDateString("en-CA",{timeZone:"America/Los_Angeles"})};
+const _t=(n,h,m)=>new Date(_d(n)+"T"+String(h||10).padStart(2,"0")+":"+String(m||0).padStart(2,"0")+":00-08:00").toISOString();
+const _now=()=>new Date().toISOString();
+const CRMB="https://crm.example.com";
+function _deal(id,o){return Object.assign({dealId:id,dealUrl:CRMB+"/deals/"+id,sdr:null,ownedBy:null,source:"sales-led",evalType:null,stageAdvice:null,
+  contacts:[],trial:{},checklistAuto:{},promises:[],getBackItems:[],internalFollowups:[],successCriteria:[],scorecard:[],nextMeeting:null,firstMeeting:null,calendarGap:false,lastCall:null,updatedAt:_now()},o)}
+const _c=(id,name,title,user,dom,phone,primary)=>({name,title,email:user+"@"+dom,phone:phone||null,crmUrl:CRMB+"/contacts/"+id,primary:!!primary});
+function demoSeed(){
+  const T={};const C={};const add=(id,o,co)=>{T[id]=_deal(id,o);if(co)C[id]=co};
+  add("D-1001",{company:"Bramblecrest Analytics",stageId:"evaluation",stage:"Evaluation",amount:24000,closeDate:_d(28),createdAt:_t(-40),sdr:"Jordan Lee",evalType:"trial",
+    icp:{score:82,match:"high",employees:420,industry:"Software",salesTeam:"18",domain:"bramblecrest.example",junk:false,reason:"Mid-market SaaS, 18 sellers"},
+    engagement:{level:3,lastInboundAt:_t(-1,14),reason:"Champion replied with credit questions yesterday"},
+    contacts:[_c("C-2001","Maya Okafor","VP Sales","maya.okafor","bramblecrest.example","(555) 010-4421",true),_c("C-2002","Leo Brandt","RevOps Manager","leo.brandt","bramblecrest.example","(555) 010-4422")],
+    trial:{status:"Active Trial",loginEmail:"maya.okafor@bramblecrest.example",creditsAllocated:1000,creditsUsed:340,startDate:_d(-4),endDate:_d(9)},
+    competitor:"Competitor A",useCase:"Build territory lists of mid-market finance leaders and push verified mobiles into their CRM for a new outbound team.",
+    successCriteria:["Mobile connect rate above current provider","Two-click CRM push","Coverage for 500 named accounts"],
+    scorecard:[{criterion:"Mobile coverage",target:"60%",ours:"64% (sample)",competitor:"48%",notes:"From a 200-record sample"}],
+    status:{health:"on-track",summary:"Trial live, 34% of credits used, champion engaged.",nextStep:"Mid-trial check-in with Maya Okafor",nextStepDate:_t(3,10)},
+    nextMeeting:{title:"Bramblecrest / ExampleCo check-in",start:_t(3,10),onCalendar:true,inviteSent:true,webLink:null},firstMeeting:{date:_d(-12),held:true,title:"Discovery"},
+    checklistAuto:{activateTrial:{done:true,evidence:"CRM trial status Active Trial"},sendLogin:{done:true,evidence:"Login + secure link sent after kickoff"},checkinInvite:{done:true,evidence:"Check-in invite sent"}},
+    promises:[{text:"Coverage report for the 500 named accounts",callDate:_d(-6),quote:"I'll pull coverage for your named list",by:DEMO.repFirst}],
+    getBackItems:["Leo to share the named account list"],lastCall:{date:_d(-6),title:"Trial kickoff",url:null,source:"notes"},followupSent:{afterCall:_d(-6),done:true,evidence:"Recap sent the same day"},billingId:"cust_DEMO1001"},
+   {trialStatus:"Active Trial",creditsUsedInTrial:340,creditsAvailable:660,trialStart:_d(-4),trialEnd:_d(9),daysSinceCreditUse:0,onboardingChecklist:"list_created;crm_connected",customerStatus:"Trialing"});
+  add("D-1002",{company:"Halvorsen Freight",stageId:"evaluation",stage:"Evaluation",amount:14400,closeDate:_d(14),createdAt:_t(-35),sdr:"Sam Patel",evalType:"trial",
+    icp:{score:71,match:"high",employees:900,industry:"Logistics",salesTeam:"9",domain:"halvorsenfreight.example",junk:false,reason:"Logistics, 9-person sales team"},
+    engagement:{level:2,lastInboundAt:_t(-3,9),reason:"Replied about extension"},
+    contacts:[_c("C-2003","Ingrid Halvorsen","Head of Sales","ingrid","halvorsenfreight.example","(555) 010-7781",true)],
+    trial:{status:"Active Trial",loginEmail:"ingrid@halvorsenfreight.example",creditsAllocated:750,creditsUsed:610,startDate:_d(-12),endDate:_d(2)},
+    competitor:"Competitor B",useCase:"Find shipping and procurement managers at regional manufacturers.",
+    status:{health:"at-risk",summary:"Heavy usage, trial ends in 2 days, no decision call booked.",nextStep:"Book a decision call with Ingrid before the trial ends",nextStepDate:null},
+    firstMeeting:{date:_d(-20),held:true,title:"Demo"},checklistAuto:{activateTrial:{done:true,evidence:"Active Trial"},sendLogin:{done:true,evidence:"Login sent"}},
+    lastCall:{date:_d(-10),title:"Trial kickoff",url:null,source:"notes"},followupSent:{afterCall:_d(-10),done:true,evidence:"Recap sent"}},
+   {trialStatus:"Active Trial",creditsUsedInTrial:610,creditsAvailable:140,trialStart:_d(-12),trialEnd:_d(2),daysSinceCreditUse:1,onboardingChecklist:"list_created;api_connected",customerStatus:"Trialing"});
+  add("D-1003",{company:"Quillmark Health",stageId:"evaluation",stage:"Evaluation",amount:9600,closeDate:_d(21),createdAt:_t(-25),sdr:"Jordan Lee",evalType:"trial",
+    icp:{score:58,match:"medium",employees:260,industry:"Healthcare services",salesTeam:"5",domain:"quillmark.example",junk:false,reason:"Small sales team, healthcare"},
+    engagement:{level:1,lastInboundAt:_t(-8,11),reason:"Quiet since kickoff"},
+    contacts:[_c("C-2004","Priscilla Moreau","Director of Growth","pmoreau","quillmark.example",null,true)],
+    trial:{status:"Active Trial",loginEmail:"pmoreau@quillmark.example",creditsAllocated:500,creditsUsed:0,startDate:_d(-4),endDate:_d(10)},
+    useCase:"Reach practice managers at multi-site clinics.",status:{health:"at-risk",summary:"Trial live 4 days, no credits used.",nextStep:"Nudge Priscilla with a starter list",nextStepDate:null},
+    firstMeeting:{date:_d(-9),held:true,title:"Demo"},checklistAuto:{activateTrial:{done:true,evidence:"Active Trial"},sendLogin:{done:false,evidence:"No login email found"}},
+    lastCall:{date:_d(-8),title:"Demo + trial setup",url:null,source:"notes"},followupSent:{afterCall:_d(-8),done:true,evidence:"Recap sent"}},
+   {trialStatus:"Active Trial",creditsUsedInTrial:0,creditsAvailable:500,trialStart:_d(-4),trialEnd:_d(10),daysSinceCreditUse:null,onboardingChecklist:"",customerStatus:"Trialing"});
+  add("D-1004",{company:"Ostara Robotics",stageId:"qualified",stage:"Qualified",amount:19200,closeDate:_d(35),createdAt:_t(-14),sdr:"Sam Patel",evalType:"trial",postCallAt:_t(-1,15),
+    icp:{score:76,match:"high",employees:350,industry:"Industrial automation",salesTeam:"14",domain:"ostararobotics.example",junk:false,reason:"Hardware, growing outbound team"},
+    engagement:{level:3,lastInboundAt:_t(-1,16),reason:"Asked for pricing on the call"},
+    contacts:[_c("C-2005","Tomás Reyes","CRO","treyes","ostararobotics.example","(555) 010-3390",true),_c("C-2006","Hana Ito","Sales Ops Lead","hito","ostararobotics.example")],
+    competitor:"Competitor C",useCase:"Replace a list broker for plant-manager outreach; needs CRM sync and weekly job-change alerts.",
+    successCriteria:["Plant-manager coverage in 3 target states","Job-change alerts weekly"],
+    status:{health:"new",summary:"Demo went well; trial agreed to start after the follow-up.",nextStep:"Send follow-up + trial login to Tomás Reyes",nextStepDate:null},
+    firstMeeting:{date:_d(-1),held:true,title:"Demo"},checklistAuto:{activateTrial:{done:false,evidence:""},sendLogin:{done:false,evidence:""}},
+    promises:[{text:"Sample list of 25 plant managers in Ohio",callDate:_d(-1),quote:"I'll send a sample of plant managers",by:DEMO.repFirst},
+      {text:"List pricing for 14 seats",callDate:_d(-1),quote:"I'll put pricing together for the team",by:DEMO.repFirst},
+      {text:"Check with the team: job-change alert frequency options",callDate:_d(-1),quote:"Let me confirm alert frequency",by:DEMO.repFirst}],
+    getBackItems:["Hana to confirm which CRM fields they need mapped"],internalFollowups:["Ask the data team about plant-level coverage in Ohio"],
+    lastCall:{date:_d(-1),title:"Ostara / ExampleCo demo",url:null,source:"notes"},followupSent:{afterCall:_d(-1),done:false,evidence:"No recap found yet"},
+    followup:{to:[{name:"Tomás Reyes",email:"treyes@ostararobotics.example"}],cc:[{name:"Hana Ito",email:"hito@ostararobotics.example"}],subject:"Ostara + ExampleCo: next steps",
+      body:"Hi Tomás,\n\nThanks for the time yesterday. Next steps:\n- Trial login: [login email]\n- Temporary password: [secure link]\n- Sample list of 25 plant managers in Ohio (attached)\n- Pricing for 14 seats (below)\n\nRecap\n- Goal: replace the list broker for plant-manager outreach\n- Must-haves: CRM sync, weekly job-change alerts\n\nDoes Thursday at 10am work for a quick check-in?\n\nBest,\nAlex",
+      flags:["Confirm seat count before sending pricing"]}},
+   {trialStatus:"Not started",creditsUsedInTrial:null,creditsAvailable:null,customerStatus:"Prospect"});
+  add("D-1005",{company:"Calder & Finch Insurance",stageId:"evaluation",stage:"Evaluation",amount:18000,closeDate:_d(30),createdAt:_t(-30),sdr:"Jordan Lee",evalType:"validation",
+    icp:{score:68,match:"medium",employees:1200,industry:"Insurance",salesTeam:"22",domain:"calderfinch.example",junk:false,reason:"Enterprise insurer, large team"},
+    engagement:{level:2,lastInboundAt:_t(-2,10),reason:"Sent 400 records for enrichment"},
+    contacts:[_c("C-2007","Rupert Calder","Head of Distribution","rcalder","calderfinch.example","(555) 010-6602",true)],
+    competitor:"Competitor A",useCase:"Enrich 400 broker records and compare match and accuracy rates against their current vendor.",
+    successCriteria:["Match rate above 70%","Accuracy spot-check of 50 records"],
+    status:{health:"on-track",summary:"Validation list with the data team; results review booked.",nextStep:"Results review with Rupert Calder",nextStepDate:_t(4,9)},
+    nextMeeting:{title:"Calder & Finch: validation results",start:_t(4,9),onCalendar:true,inviteSent:true},firstMeeting:{date:_d(-18),held:true,title:"Discovery"},
+    checklistAuto:{submitDV:{done:true,evidence:"List sent to the data team"},sendLogin:{done:true,evidence:"Recap sent"},checkinInvite:{done:true,evidence:"Invite sent"}},
+    lastCall:{date:_d(-9),title:"Validation scoping",url:null,source:"notes"},followupSent:{afterCall:_d(-9),done:true,evidence:"Recap sent"}},null);
+  add("D-1006",{company:"Tessellate Retail",stageId:"evaluation",stage:"Evaluation",amount:6000,closeDate:_d(-5),createdAt:_t(-60),sdr:"Sam Patel",evalType:"trial",
+    icp:{score:44,match:"low",employees:140,industry:"Retail",salesTeam:"3",domain:"tessellate.example",junk:false,reason:"Small team, low fit"},
+    engagement:{level:0,lastInboundAt:_t(-15,12),reason:"No reply to the last two emails"},
+    contacts:[_c("C-2008","Nadia Kowalski","Founder","nadia","tessellate.example",null,true)],
+    trial:{status:"Trial Cancellation",creditsAllocated:250,creditsUsed:38,startDate:_d(-30),endDate:_d(-12)},
+    status:{health:"stalled",summary:"Trial cancelled with low usage; no reply since.",nextStep:"Close out or re-engage next quarter",nextStepDate:null},
+    firstMeeting:{date:_d(-35),held:true,title:"Demo"},lastCall:{date:_d(-20),title:"Check-in",url:null,source:"notes"},followupSent:{afterCall:_d(-20),done:true,evidence:"Recap sent"},
+    checklistAuto:{activateTrial:{done:true,evidence:"Trial ran"}}},
+   {trialStatus:"Trial Cancellation",creditsUsedInTrial:38,creditsAvailable:212,trialStart:_d(-30),trialEnd:_d(-12),customerStatus:"Trial ended"});
+  add("D-1007",{company:"Marlowe Payroll",stageId:"proposal",stage:"Proposal",amount:36000,closeDate:_d(12),createdAt:_t(-70),sdr:"Jordan Lee",evalType:"trial",
+    icp:{score:88,match:"very high",employees:650,industry:"HR tech",salesTeam:"30",domain:"marlowepayroll.example",junk:false,reason:"Strong fit, 30 sellers"},
+    engagement:{level:3,lastInboundAt:_t(-2,13),reason:"Procurement asked for an order form"},
+    contacts:[_c("C-2009","Evelyn Marlowe","SVP Revenue","emarlowe","marlowepayroll.example","(555) 010-9012",true),_c("C-2010","Carl Dunn","Procurement","cdunn","marlowepayroll.example")],
+    competitor:"Competitor B",useCase:"Standardize contact data across a 30-seat outbound team.",
+    status:{health:"on-track",summary:"Proposal out for 30 seats; procurement reviewing.",nextStep:"Commercial review with Evelyn Marlowe and Carl Dunn",nextStepDate:_t(9,11)},
+    nextMeeting:{title:"Marlowe / ExampleCo commercial review",start:_t(9,11),onCalendar:true,inviteSent:true},firstMeeting:{date:_d(-55),held:true,title:"Discovery"},
+    lastCall:{date:_d(-5),title:"Proposal walkthrough",url:null,source:"notes"},followupSent:{afterCall:_d(-5),done:true,evidence:"Proposal v2 sent"}},null);
+  add("D-1008",{company:"Pinecrest Dental Group",stageId:"contract",stage:"Contract Sent",amount:7200,closeDate:_d(5),createdAt:_t(-45),sdr:"Sam Patel",evalType:"trial",calendarGap:true,
+    icp:{score:61,match:"medium",employees:210,industry:"Healthcare",salesTeam:"6",domain:"pinecrestdental.example",junk:false,reason:"Multi-site practice group"},
+    engagement:{level:2,lastInboundAt:_t(-4,9),reason:"Said they'd sign this week"},
+    contacts:[_c("C-2011","Dr. Owen Ames","Managing Partner","oames","pinecrestdental.example","(555) 010-2210",true)],
+    status:{health:"at-risk",summary:"Order form sent; signature promised this week.",nextStep:"Book a 15-minute signing call with Dr. Owen Ames",nextStepDate:_d(2)},
+    firstMeeting:{date:_d(-40),held:true,title:"Demo"},lastCall:{date:_d(-6),title:"Pricing call",url:null,source:"notes"},followupSent:{afterCall:_d(-6),done:true,evidence:"Order form sent"}},null);
+  add("D-1009",{company:"Juniper Ridge Solar",stageId:"discovery",stage:"Discovery",amount:null,closeDate:_d(45),createdAt:_t(-10),sdr:"Jordan Lee",
+    icp:{score:73,match:"high",employees:180,industry:"Renewable energy",salesTeam:"12",domain:"juniperridge.example",junk:false,reason:"Growing installer, 12 sellers"},
+    engagement:{level:2,lastInboundAt:_t(-3,10),reason:"Engaged on the demo"},
+    contacts:[_c("C-2012","Grace Whitfield","Director of Sales","gwhitfield","juniperridge.example",null,true)],
+    useCase:"Find facilities and operations managers at commercial property owners.",
+    status:{health:"new",summary:"First demo held; interested in a 2-week trial.",nextStep:"Send trial proposal to Grace Whitfield",nextStepDate:null},
+    firstMeeting:{date:_d(-4),held:true,title:"Demo"},lastCall:{date:_d(-4),title:"Juniper Ridge demo",url:null,source:"notes"},followupSent:{afterCall:_d(-4),done:true,evidence:"Recap sent"}},null);
+  add("D-1010",{company:"Avery Kline",source:"inbound",stageId:"discovery",stage:"Discovery",amount:null,closeDate:_d(30),createdAt:_t(-2),
+    icp:{score:64,match:"medium",employees:85,industry:"Home services",salesTeam:"6",domain:"klinehomeservices.example",junk:false,reason:"Real company, small sales team"},
+    engagement:{level:1,lastInboundAt:null,reason:"Self-serve signup, no reply yet"},
+    contacts:[_c("C-2013","Avery Kline","Sales Manager","avery","klinehomeservices.example",null,true)],
+    status:{health:"new",summary:"Self-serve trial signup two days ago.",nextStep:"Call Avery",nextStepDate:null},
+    inboundAuto:{research:{done:true,evidence:"85 employees, 6 sellers"},email1:{done:true,evidence:"Welcome email sent"},call1:{done:false,evidence:""},linkedin:{done:false,evidence:""},email2:{done:false,evidence:""},bookMeeting:{done:false,evidence:""}}},
+   {trialStatus:"Active Trial",creditsUsedInTrial:12,creditsAvailable:88,trialStart:_d(-2),trialEnd:_d(12),customerStatus:"Trialing"});
+  add("D-1011",{company:"qwerty asdf",source:"inbound",stageId:"discovery",stage:"Discovery",amount:null,createdAt:_t(-1),dealNameMissing:false,
+    icp:{score:null,match:null,employees:null,industry:null,salesTeam:null,domain:null,junk:true,reason:"Disposable email, no company"},
+    engagement:{level:0,lastInboundAt:null,reason:"Likely spam"},contacts:[{name:"qwerty asdf",title:"",email:"qwerty@throwaway.example",phone:null,crmUrl:null,primary:true}],
+    status:{health:"new",summary:"Junk-looking signup.",nextStep:null,nextStepDate:null},inboundAuto:{}},null);
+  add("D-1012",{company:"Sorrel Biotech",stageId:"discovery",stage:"Discovery",amount:null,closeDate:_d(60),createdAt:_t(-3),sdr:"Sam Patel",
+    icp:{score:69,match:"medium",employees:300,industry:"Biotech",salesTeam:"8",domain:"sorrelbio.example",junk:false,reason:"Commercial team scaling"},
+    engagement:{level:1,lastInboundAt:_t(-3,8),reason:"Accepted the demo invite"},contacts:[_c("C-2014","Dev Sharma","Commercial Director","dsharma","sorrelbio.example",null,true)],
+    status:{health:"new",summary:"SDR handover; first demo booked.",nextStep:"First demo with Dev Sharma",nextStepDate:_t(5,13)},
+    nextMeeting:{title:"Sorrel Biotech / ExampleCo",start:_t(5,13),onCalendar:true,inviteSent:true},firstMeeting:{date:_d(5),held:false,title:"Demo"}},null);
+  add("D-1013",{company:"Driftwood Media",stageId:"qualified",stage:"Qualified",amount:8400,closeDate:_d(20),createdAt:_t(-50),sdr:"Jordan Lee",
+    icp:{score:52,match:"medium",employees:120,industry:"Media",salesTeam:"7",domain:"driftwoodmedia.example",junk:false,reason:"Ad sales team"},
+    engagement:{level:1,lastInboundAt:_t(-20,10),reason:"No reply in 3 weeks"},contacts:[_c("C-2015","Felix Romero","Ad Sales Director","fromero","driftwoodmedia.example",null,true)],
+    status:{health:"stalled",summary:"Post-demo, said they'd go back to their team and circle back.",nextStep:"Re-engage Felix with a relevant signal",nextStepDate:null},
+    getBackItems:["Felix to go back to his team on budget"],firstMeeting:{date:_d(-25),held:true,title:"Demo"},
+    lastCall:{date:_d(-22),title:"Driftwood demo",url:null,source:"notes"},followupSent:{afterCall:_d(-22),done:true,evidence:"Recap sent"}},null);
+  add("D-1014",{company:"Larkspur Manufacturing",stageId:"evaluation",stage:"Evaluation",amount:12000,closeDate:_d(25),createdAt:_t(-20),sdr:"Sam Patel",ownedBy:"Priya Shah",evalType:"trial",
+    icp:{score:66,match:"medium",employees:500,industry:"Manufacturing",salesTeam:"10",domain:"larkspurmfg.example",junk:false,reason:"Teammate's deal"},
+    engagement:{level:2,lastInboundAt:_t(-2,15),reason:"Active with Priya"},contacts:[_c("C-2016","Bea Larkin","VP Sales","blarkin","larkspurmfg.example",null,true)],
+    trial:{status:"Active Trial",creditsAllocated:500,creditsUsed:120,startDate:_d(-5),endDate:_d(9)},
+    status:{health:"on-track",summary:"Priya's deal; you joined the demo.",nextStep:"Priya owns the check-in",nextStepDate:null},lastCall:{date:_d(-6),title:"Demo",url:null,source:"notes"},followupSent:{afterCall:_d(-6),done:true,evidence:"Priya sent recap"}},
+   {trialStatus:"Active Trial",creditsUsedInTrial:120,creditsAvailable:380,trialStart:_d(-5),trialEnd:_d(9),customerStatus:"Trialing"});
+  add("D-1015",{company:"Wrenfield Capital",stageId:"qualified",stage:"Qualified",amount:15600,closeDate:_d(50),createdAt:_t(-21),sdr:"Jordan Lee",
+    icp:{score:79,match:"high",employees:240,industry:"Financial services",salesTeam:"13",domain:"wrenfield.example",junk:false,reason:"Strong fit"},
+    engagement:{level:2,lastInboundAt:_t(-3,10),reason:"Asked to reconnect after their planning cycle"},contacts:[_c("C-2017","Olivia Wren","Head of Business Development","owren","wrenfield.example",null,true)],
+    status:{health:"on-track",summary:"Reconnect booked after their planning offsite.",nextStep:"Scoping call with Olivia Wren",nextStepDate:_t(21,10)},
+    nextMeeting:{title:"Wrenfield / ExampleCo scoping",start:_t(21,10),onCalendar:true,inviteSent:true},firstMeeting:{date:_d(-3),held:true,title:"Demo"},
+    lastCall:{date:_d(-3),title:"Wrenfield demo",url:null,source:"notes"},followupSent:{afterCall:_d(-3),done:true,evidence:"Recap sent"}},null);
+  add("D-1016",{company:"Copperline Telecom",stageId:"contract",stage:"Contract Sent",amount:21600,closeDate:_d(3),createdAt:_t(-80),sdr:"Sam Patel",evalType:"trial",
+    icp:{score:74,match:"high",employees:780,industry:"Telecom",salesTeam:"16",domain:"copperline.example",junk:false,reason:"Converted from trial"},
+    engagement:{level:3,lastInboundAt:_t(-1,9),reason:"Upgraded in-app"},contacts:[_c("C-2018","Simone Achebe","Sales Director","sachebe","copperline.example",null,true)],
+    status:{health:"on-track",summary:"Upgraded to a paid plan from the trial.",nextStep:"Mark won and hand over to onboarding",nextStepDate:null},
+    firstMeeting:{date:_d(-60),held:true,title:"Demo"},lastCall:{date:_d(-7),title:"Close call",url:null,source:"notes"},followupSent:{afterCall:_d(-7),done:true,evidence:"Recap sent"}},
+   {trialStatus:"Paying Customer from Trial",customerStatus:"Paying Customer",plan:"Team",id:"CO-3016"});
+  const edits={_general:{todos:[{id:"g1",text:"Send Bramblecrest the ROI one-pager",cat:"prospect",dealId:"D-1001",done:false,prio:"now",due:_d(0),at:_now()},
+      {id:"g2",text:"Finish quarterly security training",cat:"admin",dealId:null,done:false,prio:"now",due:_d(3),at:_now()}]},
+    "D-1007":{pinned:true}};
+  const reengage={"dD-0901":{id:"dD-0901",company:"Harbor & Vale Outfitters",sdr:"Jordan Lee",date:_d(0),why:"Budget freeze lifted in the new quarter",done:false,addedAt:_t(-60)},
+    "mR-1":{id:"mR-1",company:"Kestrel Analytics",sdr:"Sam Patel",date:_d(30),why:"Contract with incumbent renews next quarter",done:false,addedAt:_t(-30)}};
+  const updates={"u1":{from:_d(-2),to:_d(0),title:"This week",subtitle:"Stand-up notes",
+    topOfMind:[{company:"Marlowe Payroll",note:"Biggest deal in commit; procurement reviewing the order form"},{company:"Halvorsen Freight",note:"Trial ends in 2 days, need a decision call"}],
+    asks:[{company:"Ostara Robotics",note:"Can we offer weekly job-change alerts on the Team plan?",answer:"TBD",done:false}],
+    movement:[{company:"Copperline Telecom",note:"Upgraded to paid from the trial"},{company:"Juniper Ridge Solar",note:"Discovery → Qualified after the demo"}],
+    meetings:[{group:"rest",day:"Thu",company:"Bramblecrest Analytics",type:"Trial check-in"},{group:"next",day:"Mon",company:"Sorrel Biotech",type:"First demo"}],createdAt:_now()}};
+  const meta={sync:{lastSync:new Date(Date.now()-25*6e4).toISOString(),running:false,summary:"16 deals (matches CRM: 15 open under you) · 2 deep-refreshed · 1 calendar gap",errors:[],
+      orphans:[{company:"Gilded Oak Studios",title:"Gilded Oak / ExampleCo intro",start:_t(6,11),note:"CRM deal is Closed Lost"}]},config:{},alerts:null};
+  const extraPipe={"D-1017":{dealname:"Fennimore Labs - New Deal",dealstage:"discovery",createdate:_t(-1),sdr:"Jordan Lee"}};
+  return {trials:T,companies:C,edits,reengage,rebook:{},updates,requests:{},meta,extraPipe};
+}
+let STORE=(()=>{try{const s=localStorage.getItem(DEMO_KEY);if(s)return JSON.parse(s)}catch(e){}return demoSeed()})();
+const _subs=[];const _clone=x=>x==null?x:JSON.parse(JSON.stringify(x));
+function _persist(){try{localStorage.setItem(DEMO_KEY,JSON.stringify(STORE))}catch(e){}}
+function _notify(){setTimeout(()=>_subs.forEach(s=>s()),0)}
+function _coll(name){const c=name==="meta"?{}:(STORE[name]||{});return{docs:Object.entries(c).map(([id,d])=>({id,data:()=>_clone(d)}))}}
+/* in-memory document store with the same small API surface the hub uses (collection/doc, onSnapshot, set/update/delete) */
+const demoDb={
+  collection(name){const api={onSnapshot(cb){const f=()=>cb(_coll(name));_subs.push(f);setTimeout(f,0);return()=>{}},get(){return Promise.resolve(_coll(name))},orderBy(){return api},limit(){return api}};return api},
+  doc(path){const [c,id]=path.split("/");const box=()=>(STORE[c]=STORE[c]||{});return{
+    set(d){box()[id]=_clone(d);_persist();_notify();return Promise.resolve()},
+    update(p){if(!box()[id])return Promise.reject(new Error("not found"));Object.assign(box()[id],_clone(p));_persist();_notify();return Promise.resolve()},
+    delete(){delete box()[id];_persist();_notify();return Promise.resolve()},
+    onSnapshot(cb){const f=()=>{const d=box()[id];cb({exists:d!=null,data:()=>_clone(d)})};_subs.push(f);setTimeout(f,0);return()=>{}}}}};
+function demoReset(){try{localStorage.removeItem(DEMO_KEY)}catch(e){}location.reload()}
+/* ================= end demo layer ================= */
+
+const STAGES=[["discovery","Discovery"],["qualified","Qualified"],["evaluation","Evaluation"],["proposal","Proposal"],["procurement","Procurement"],["contract","Contract Sent"],["closedwon","Closed Won"],["closedlost","Closed Lost"]];
+const SALES_CHECKS=[["activateTrial","Activate trial"],["sendLogin","Send trial login (secure link) + follow-up"],["moveDeal","Move the deal"],["logInternal","Log internal FUs / tell team"],["getBack","Get back to them on open items"],["checkinInvite","Send trial check-in invite"]];
+const INBOUND_CHECKS=[["research","Check ICP fit (company, size, sales team)"],["email1","Send first outreach email"],["call1","Call them"],["linkedin","Connect on LinkedIn"],["email2","Send follow-up email"],["bookMeeting","Book a demo / check-in"],["qualify","Qualify: move to sales-led or clear out"]];
+const HEALTHS=["on-track","at-risk","stalled","new"];
+const LOST={tier1:["No decision","Lost to competitor","Stayed with current tool","Admin"],tier2:["Budget","Timing","Process","Product fit","No champion","Went dark","Price","Missing feature","Data quality","Already under contract","Duplicate","Created by mistake","Test deal"],comp:["Competitor A","Competitor B","Competitor C","Competitor D","Spreadsheet / in-house","List broker","Other","No Competitor"]};
+const LOSTRULES={"No decision":{t2:["Budget","Timing","Process","Product fit","No champion","Went dark"],comp:["No Competitor"]},"Lost to competitor":{t2:["Price","Missing feature","Data quality","Already under contract"],comp:["Competitor A","Competitor B","Competitor C","Competitor D","Spreadsheet / in-house","List broker","Other"],needComp:true},"Stayed with current tool":{t2:["Already under contract","Price","Data quality","Missing feature"],comp:["Competitor A","Competitor B","Competitor C","Competitor D","Spreadsheet / in-house","List broker","Other"],needComp:true},"Admin":{t2:["Duplicate","Created by mistake","Test deal"],comp:[]}};
+const stageLabel=id=>{const x=STAGES.find(s=>s[0]===id);return x?x[1]:(id||"")};
+const TABS=["prio","todo","trial","validation","closing","inbound","closing","opps","updates"];
+const CATS=[["prospect","Prospects","What you promised them, plus anything for a specific account"],["cycle","Sales cycle","Not urgent: SDR alignment, reactivations, team follow-ups"],["process","Process","Things to change about how you work"],["admin","Admin","Trainings, expenses, internal admin"]];
+const catLabel=c=>(CATS.find(x=>x[0]===c)||CATS[0])[1];
+const S={trials:[],edits:{},sync:null,config:{},tab:TABS.includes(ls0("tab"))?ls0("tab"):"prio",reengage:[],open:null,q:"",db:null,confirm:null,busy:{},editing:null,live:{},liveAt:null,liveKey:""};
+function ls0(k){try{return localStorage.getItem(k)}catch(e){return null}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+/* ---------- password + secure share ---------- */
+const CH="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789",SY="!@#$%&*?";
+function genPw(len=14){const a=new Uint32Array(len);crypto.getRandomValues(a);const p=[...a].map((n,i)=>i===len-3?SY[n%SY.length]:CH[n%CH.length]);
+  const pools=["ABCDEFGHJKLMNPQRSTUVWXYZ","abcdefghijkmnopqrstuvwxyz","23456789"];[/[A-Z]/,/[a-z]/,/[0-9]/].forEach((re,i)=>{if(!re.test(p.join(""))){const r=new Uint32Array(1);crypto.getRandomValues(r);p[i]=pools[i][r[0]%pools[i].length]}});return p.join("")}
+function newPw(){$("pwOut").textContent=genPw()}
+newPw();
+$("pwNew").onclick=newPw;
+$("pwCopy").onclick=e=>copy($("pwOut").textContent,e.currentTarget);
+$("bwLink").href=bwUrl();
+$("bwLink").addEventListener("click",()=>{copy($("pwOut").textContent,null,"Password copied. Paste it into a new Text Send.")});
+
+function bwUrl(){return ls.get("bwUrl")||"https://secure-share.example.com/new"}
+$("bwUrl").value=bwUrl();
+$("bwSave").onclick=()=>{const v=$("bwUrl").value.trim();ls.set("bwUrl",v||null);$("bwLink").href=bwUrl();$("setMsg").textContent="Secure-share link saved on this device."};
+
+async function copy(text,btn,msg){if(!text)return;
+  try{await navigator.clipboard.writeText(text);if(btn){btn.classList.add("done");setTimeout(()=>btn.classList.remove("done"),900)}toast(msg||"Copied")}
+  catch(e){toast("Copy blocked here. Select the text and press ⌘C.")}}
+let tt;function toast(m){const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2200)}
+
+/* ---------- derived values ---------- */
+const tz="America/Los_Angeles";
+function fmtDate(iso,withTime){if(!iso)return"";const dOnly=/^\d{4}-\d{2}-\d{2}$/.test(iso);const d=new Date(iso);if(isNaN(d))return iso;const o={month:"short",day:"numeric",timeZone:dOnly?"UTC":tz};if(dOnly)withTime=false;if(withTime){o.weekday="short";o.hour="numeric";o.minute="2-digit"}return d.toLocaleString("en-US",o)}
+function ago(iso){if(!iso)return"never";const m=Math.round((Date.now()-new Date(iso))/60000);if(m<1)return"just now";if(m<60)return m+" min ago";const h=Math.round(m/60);if(h<24)return h+" h ago";return fmtDate(iso,true)}
+const days=iso=>iso?(new Date(iso)-Date.now())/864e5:null;
+function edit(id){return S.edits[id]||{}}
+function ov(t){return edit(t.dealId).overrides||{}}
+function source(t){return kindOf(t)==="inbound"?"inbound":"sales-led"}
+const hsh=x=>{let h=0;for(const ch of String(x))h=(h*31+ch.charCodeAt(0))|0;return (h>>>0).toString(36)};
+/* deal type: trial vs data validation vs inbound (your choice wins, then the sync's, then a guess from the call notes) */
+function kindOf(t){const e=edit(t.dealId);if(e.kind)return e.kind;if(e.source==="inbound"||(!e.source&&t.source==="inbound"))return"inbound";
+  if(liveTrial(t))return"trial";
+  if(LATE.includes(stageOf(t).id))return"closing";
+  if(PRE.includes(stageOf(t).id)&&!demoHeld(t))return"pipeline";
+  if(liveTrial(t))return"trial";
+  if(t.evalType)return t.evalType==="validation"?"validation":"trial";
+  const a=(t.checklistAuto||{}).activateTrial||{};const st=t.status||{};
+  const s=[a.detail,a.evidence,(t.trial||{}).status,t.useCase,st.summary,st.nextStep].join(" ");
+  return /data (validation|eval)|validation test|enrichment (eval|validation|test)|records? (test|validation)|validation-test/i.test(s)?"validation":(()=>{const ti=trialInfo(t);return ti.end&&days(ti.end)>-30&&!/no trial/i.test(ti.status||"")?"trial":"qualified"})()}
+const KINDL={trial:"Trial",validation:"Data validation",qualified:"Qualified, no eval yet",inbound:"Inbound",pipeline:"Pipeline (no demo yet)",closing:"Closing"};
+/* first demo has happened (call recorded, meeting held, or a trial/validation already agreed) */
+function demoHeld(t){const e=edit(t.dealId);const ca=t.checklistAuto||{};return !!(t.lastCall||(t.firstMeeting&&t.firstMeeting.held)||t.evalType||(ca.activateTrial&&ca.activateTrial.done)||(e.checks&&(e.checks.activateTrial||e.checks.submitDV)))}
+const STAGEN={"discovery":"Discovery","qualified":"Qualified","evaluation":"Evaluation","proposal":"Proposal","procurement":"Procurement","contract":"Contract Sent"};
+function pipeOf(id){return (S.pipe||{})[id]||null}
+function dealName(t){return t.company&&!/^\s*-?\s*(new deal)?\s*$/i.test(t.company)?t.company:"Unnamed deal"}
+function noName(t){const p=pipeOf(t.dealId);const n=p?p.dealname:null;return t.dealNameMissing===true||(n!=null&&/^\s*-\s*New Deal\s*$/i.test(n))}
+/* what stage the deal should be in, based on what has actually happened */
+function stageAdvice(t){const st=stageOf(t).id;const e=edit(t.dealId);let a=null;
+  if(kindOf(t)==="inbound")return null;
+  const everStarted=liveTrial(t)||trialState(t)==="ended"||checkState(t,"submitDV").done||checkState(t,"activateTrial").done;
+  if(st==="evaluation"&&!everStarted)a={to:"qualified",back:true,why:kindOf(t)==="validation"?"Data validation not submitted yet":"Trial never activated"};
+  else if(PRE.includes(st)&&started(t))a={to:"evaluation",why:kindOf(t)==="validation"?"Data validation submitted":"Trial is activated"};
+  else if(st==="discovery"&&demoHeld(t)){const d=(t.firstMeeting&&t.firstMeeting.date)||(t.lastCall&&t.lastCall.date);a={to:"qualified",why:"First demo held"+(d?" "+fmtDate(d):"")}}
+  else if(t.stageAdvice&&t.stageAdvice.to&&t.stageAdvice.to!==st)a={to:t.stageAdvice.to,why:t.stageAdvice.why||"Suggested by the sync"};
+  if(!a||a.to===st||e.adviceSkip===a.to)return null;a.label=STAGEN[a.to]||stageLabel(a.to);return a}
+function createdOf(t){const p=pipeOf(t.dealId);return (p&&p.createdate)||t.createdAt||null}
+function nextMeet(t){const p=pipeOf(t.dealId);const a=t.nextMeeting&&t.nextMeeting.start;const b=p&&p.nextMeetingStart;const x=[a,b].filter(v=>v&&new Date(v)>Date.now()-36e5).sort()[0];return x||null}
+function staleDiscovery(t){if(kindOf(t)!=="pipeline"||nextMeet(t))return false;const c=createdOf(t);return !!(c&&days(c)<-21)}
+const PRE=["discovery","qualified"];const LATE=["proposal","procurement","contract"];
+function started(t){return kindOf(t)==="validation"?checkState(t,"submitDV").done:checkState(t,"activateTrial").done}
+function waiting(t){const e=edit(t.dealId);const pre=PRE.includes(stageOf(t).id);const on=typeof e.waiting==="boolean"?e.waiting:(pre&&!started(t));return{on,note:e.waitNote||"",auto:typeof e.waiting!=="boolean"}}
+/* "as soon as trial ends" rule */
+/* last time they talked to you: latest reply or latest call */
+function lastTouch(t){const a=(t.engagement||{}).lastInboundAt,b=t.lastCall&&t.lastCall.date;return [a,b].filter(Boolean).sort().pop()||null}
+/* close-out: the trial ended and nothing is moving (no meeting booked, no reply or call in 10 days) */
+function ended(t){const e=edit(t.dealId);if(e.stillActive)return null;if(e.evalDone)return"Marked finished";
+  if(!["trial","validation","inbound"].includes(kindOf(t)))return null;
+  const ti=trialInfo(t);const de=days(ti.end);let why=null;
+  if(/paying|customer/i.test(ti.status))return null;
+  if(/cancel|expired|ended/i.test(ti.status))why=ti.status;else if(de!=null&&de<0)why="Trial ended "+fmtDate(ti.end);
+  if(!why)return null;if(nextMeet(t))return null;
+  const lt=lastTouch(t);if(lt&&days(lt)>-10)return null;return why}
+const junk=t=>!!(t.icp||{}).junk;
+function statusLine(t){const en=ended(t);const eng=t.engagement||{};const c=credits(t);const ti=trialInfo(t);const lr=eng.lastInboundAt;
+  if(en){const lt=lastTouch(t);return{cls:"c-bad",txt:"Close out · "+en+(lt?" · last contact "+fmtDate(lt):" · no reply or call on record")}}
+  const w=waiting(t);if(w.on)return{cls:"c-warn",txt:"Waiting on customer"+(w.note?": "+w.note:"")};
+  const quiet=!lr||days(lr)<-7;
+  if(kindOf(t)==="trial"&&!liveTrial(t)){const ts=trialState(t);return ts==="ended"?{cls:"c-muted",txt:"Trial ended "+fmtDate(ti.end)+(c.used!=null?" · "+c.used+" credits used":"")}:{cls:"c-muted",txt:"Trial not started"}}
+  if(quiet&&(eng.level==null||eng.level<=1))return{cls:"c-warn",txt:lr?"Quiet since "+fmtDate(lr):"No response yet"};
+  const de=days(ti.end);if(de!=null&&de>=-1)return{cls:de<3?"c-warn":"c-ok",txt:Math.ceil(Math.max(0,de))+" days left"+(c.used!=null?" · "+c.used+" credits used":"")};
+  return{cls:"c-ok",txt:"Active"+(lr?" · last reply "+fmtDate(lr):"")}}
+/* the short list of what you owe on each deal */
+function checksFor(t){const k=kindOf(t);if(k==="inbound")return INBOUND_CHECKS.map(([a,b])=>[a,b,{cat:"prospect"}]);
+  const teamP=(o)=>myPromises(t).filter(p=>p.team).forEach(p=>o.push(["pr:"+hsh(p.text),p.text,{cat:"cycle",team:true}]));
+  if(k==="closing"||k==="pipeline"||k==="qualified"){const o=[];const f=fuState(t);if(f&&!f.sent)o.push(["fuInvite","Send the follow-up email",{cat:"prospect"}]);teamP(o);(t.internalFollowups||[]).forEach(x=>o.push(["int:"+hsh(x),x,{cat:"cycle",team:true}]));return o}
+  const out=[];const w=waiting(t).on;
+  out.push(["fuInvite","Send the follow-up email + calendar invite",{cat:"prospect",urgent:true}]);
+  teamP(out);
+  if(PRE.includes(stageOf(t).id)&&!w)out.push(["moveDeal","Move the deal to Evaluation",{cat:"cycle",urgent:true}]);
+  (t.internalFollowups||[]).forEach(x=>out.push(["int:"+hsh(x),x,{cat:"cycle",team:true}]));
+  return out}
+const TEAMRE=/\b(check|confirm|ask|log|tell|loop in|flag|raise|sync|share)\b[^.]*\b(team|product|data team|engineering|internally|manager|sales engineer)\b/i;
+function myPromises(t){return (t.promises||[]).filter(p=>p&&p.text&&(!p.by||new RegExp(DEMO.repFirst,"i").test(p.by))).map(p=>Object.assign({},p,{team:TEAMRE.test(p.text)}))}
+function fuIncludes(t,since){return myPromises(t).filter(p=>!p.team&&(!since||!p.callDate||p.callDate>=since)&&!/^send (a |the )?(short )?(follow.?up|recap)( recap)?( email)?( after the (call|demo))?(\s+with\b.*)?$/i.test(p.text)&&!/^send (the )?follow.?up email with/i.test(p.text))
+  .map(p=>p.text.replace(/^include\s+/i,"").replace(/\s+in the follow.?up( email)?$/i,""))}
+function fuState(t){const lc=t.lastCall&&t.lastCall.date;if(!lc)return null;const e=edit(t.dealId);const c=e.checks||{};const key="fu:"+lc;let sent;
+  if(typeof c[key]==="boolean")sent=c[key];
+  else{const fs=t.followupSent;if(fs&&fs.afterCall===lc)sent=!!fs.done;else{const a=(t.checklistAuto||{}).sendLogin||{};const x=a.evidence||"";sent=!!a.done||(/\b(recap|follow.?up)\b[^.;]*\b(sent|emailed)\b/i.test(x)&&!/\bnot sent\b|\bnothing sent\b|\bno\b[^.;]*\b(sent|email)/i.test(x))}
+    if(!sent&&e.followupSentAt&&e.followupSentAt.slice(0,10)>=lc)sent=true}
+  return{key,date:lc,sent,inc:fuIncludes(t,lc)}}
+const mineOnly=t=>!t.ownedBy;
+function autoFor(t,k){if(/^(int|gb|pr):/.test(k))return{};const A=kindOf(t)==="inbound"?(t.inboundAuto||{}):(t.checklistAuto||{});
+  if(k==="fuInvite"){const a=A.sendLogin||{},b=A.checkinInvite||{};const mail=!!(a.done||edit(t.dealId).followupSentAt);const inv=!!(b.done||(t.nextMeeting&&t.nextMeeting.inviteSent));return{done:mail&&inv,mail,inv}}
+  if(k==="submitDV"){if(A.submitDV)return A.submitDV;const a=A.logInternal||{};return{done:!!(a.done&&/submit|data team|sent .*list|list .*sent/i.test(a.evidence||"")),evidence:a.evidence}}
+  return A[k]||{}}
+function checkState(t,k){const c=edit(t.dealId).checks||{};if(typeof c[k]==="boolean")return{done:c[k],manual:true};
+  if(k==="fuInvite"){const a=autoFor(t,k);const f=fuState(t);const mail=c.sendLogin===true||a.mail||!!(f&&f.sent),inv=c.checkinInvite===true||a.inv;return{done:mail&&inv,manual:false,mail,inv}}
+  if(k==="submitDV"&&c.logInternal===true)return{done:true,manual:true};
+  return{done:!!autoFor(t,k).done,manual:false}}
+function allTodos(){const out=[];Object.entries(S.edits).forEach(([did,e])=>(e.todos||[]).forEach(x=>out.push(Object.assign({},x,{home:did,dealId:x.dealId||(did==="_general"?null:did)}))));return out}
+function todos(t){return allTodos().filter(x=>x.dealId===t.dealId)}
+function openItems(t){return checksFor(t).filter(([k])=>!checkState(t,k).done).length+todos(t).filter(x=>!x.done).length}
+function health(t){return ov(t).health||(t.status||{}).health||"new"}
+const QS="https://usage.example.com/dashboard";
+const BILLING_BASE="https://billing.example.com/customers/";
+function billingSrc(t){return edit(t.dealId).billingLink?"you":"CRM"}
+function billingOf(t){const e=edit(t.dealId);if(e.billingLink)return e.billingLink;const l=S.live[t.dealId];const id=(l&&l.billing)||t.billingId;return id?BILLING_BASE+id:null}
+function co(t){return S.co[t.dealId]||null}
+const num=v=>v===undefined||v===null||v===""?null:Number(v);
+function credits(t){const tr=t.trial||{};const o=ov(t);const c=co(t);
+  if(c&&c.creditsUsedInTrial!=null){const used=num(c.creditsUsedInTrial);const avail=num(c.creditsAvailable);return{used,alloc:o.creditsAllocated??(avail!=null?used+avail:tr.creditsAllocated),left:avail,last:num(c.daysSinceCreditUse),live:true}}
+  return{used:tr.creditsUsed,alloc:o.creditsAllocated??tr.creditsAllocated,live:false}}
+function trialInfo(t){const tr=t.trial||{};const c=co(t)||{};return{status:c.trialStatus||tr.status||"Unknown",start:c.trialStart||tr.startDate,end:c.trialEnd||tr.endDate}}
+const PHASES=[["setup","Demo / setup"],["activated","Trial activated"],["checkin","Check-in"],["closeout","Close-out"],["decision","Decision"]];
+function phase(t){const e=edit(t.dealId);if(e.phase)return e.phase;const st=stageOf(t).id;
+  if(["closedwon","closedlost","proposal","procurement","contract"].includes(st))return"decision";
+  const ti=trialInfo(t);const nm=t.nextMeeting||{};const title=(nm.title||"")+" "+((t.lastCall||{}).title||"");const de=days(ti.end);
+  if(/cancel/i.test(ti.status)||/close|decision|wrap/i.test(nm.title||"")||(de!=null&&de<=4))return"closeout";
+  const started=ti.start?new Date(ti.start):null;const lc=t.lastCall&&t.lastCall.date?new Date(t.lastCall.date):null;
+  if(/check.?in/i.test(title)||(started&&lc&&lc>started&&(lc-started)>864e5))return"checkin";
+  if(/active/i.test(ti.status)||ti.status==="Live"||checkState(t,"activateTrial").done)return"activated";
+  return"setup"}
+function trackerHtml(t,mini){const cur=PHASES.findIndex(p=>p[0]===phase(t));
+  return `<div class="trk ${mini?"mini":""}" ${mini?`title="${esc(PHASES[cur][1])}"`:""}>${PHASES.map(([k,l],i)=>`<div class="st ${i<cur?"done":i===cur?"cur":""}">${mini?'<span class="dot"></span>':`<button class="phasebtn" data-phase="${k}" type="button" title="Set phase: ${l}"><span class="dot">${i<cur?"✓":""}</span><span class="lb">${l}</span></button>`}</div>`).join("")}</div>`}
+function loginEmail(t){return ov(t).loginEmail||(t.trial||{}).loginEmail}
+function nextInfo(t){const o=ov(t);const nm=t.nextMeeting;const st=t.status||{};
+  if(o.nextStep||o.nextStepDate){const onCal=nm&&nm.start&&o.nextStepDate&&Math.abs(new Date(nm.start)-new Date(o.nextStepDate))<36e5*12;return{text:o.nextStep||st.nextStep,date:o.nextStepDate||null,cal:onCal?"on":(o.nextStepDate?"gap":"none"),edited:true}}
+  if(nm&&nm.start&&new Date(nm.start)>Date.now()-3600e3)return{text:st.nextStep||nm.title,date:nm.start,cal:"on"};
+  if(t.calendarGap)return{text:st.nextStep,date:st.nextStepDate,cal:"gap"};
+  return{text:st.nextStep,date:st.nextStepDate,cal:"none"}}
+const MATCH={"very high":27,"high":21,"medium":14,"low":6,"true":18,"false":8};
+function priority(t){const why=[];const icp=t.icp||{};let s=0;
+  // ICP (30)
+  let ip;if(icp.junk){ip=0;why.push(["Likely junk signup","c-bad"])}
+  else if(typeof icp.score==="number"){ip=Math.round(icp.score*.3)}
+  else if(icp.match!=null&&MATCH[String(icp.match).toLowerCase()]!=null){ip=MATCH[String(icp.match).toLowerCase()]}
+  else ip=12;
+  if(!icp.junk&&ip>=21)why.push([`ICP ${icp.score??icp.match}`,"c-acc"]);s+=ip;
+  // engagement (25)
+  const lv=(t.engagement||{}).level;const ep=lv==null?8:Math.round(lv*25/3);s+=ep;if(lv>=3)why.push(["Highly engaged","c-acc"]);else if(lv===0)why.push(["No response","c-muted"]);
+  // deal size (20)
+  const a=Number(t.amount)||0;const dp=a>=50000?20:a>=15000?16:a>=5000?12:a>=1000?6:a>0?3:5;s+=dp;if(a>=15000)why.push(["$"+Math.round(a/1000)+"k deal","c-acc"]);
+  // next step & timing (15)
+  const n=nextInfo(t);let np=0;const dn=days(n.date);
+  if(n.cal==="on"&&dn!=null&&dn<=7&&dn>-1){np+=10;why.push(["Meeting "+fmtDate(n.date),"c-ok"])}
+  if(n.cal==="gap"){np+=6;why.push(["Next step not on calendar","c-bad"])}
+  const tend=trialInfo(t).end;const de=days(tend);if(de!=null&&de<=5&&de>-2){np+=8;why.push([de<0?"Trial ended":"Trial ends "+fmtDate(tend),"c-warn"])}
+  s+=Math.min(15,np);
+  // health (10)
+  const h=health(t);s+=({"at-risk":10,"on-track":7,"new":5,"stalled":3})[h]??5;
+  return{score:Math.max(0,Math.min(100,Math.round(s))),why}}
+
+/* ---------- live trial, usage, touch rules ---------- */
+const TD=()=>todayStr();
+function checklist(t){const c=co(t)||{};return String(c.onboardingChecklist||"").split(";").map(x=>x.trim()).filter(Boolean)}
+function feat(t){const l=checklist(t);return{api:l.includes("api_connected"),crm:l.includes("crm_connected"),list:l.includes("list_created"),known:!!co(t)}}
+function liveTrial(t){const c=co(t)||{};const tr=t.trial||{};const st=c.trialStatus||tr.status||"";const end=c.trialEnd||tr.endDate;const start=c.trialStart||tr.startDate;
+  if(/paying/i.test(st)||/paying/i.test(c.customerStatus||""))return false;
+  if(/active trial|cancellation requested/i.test(st))return !(end&&end<TD());
+  return !!(start&&end&&start<=TD()&&end>=TD()&&/trialing/i.test(c.customerStatus||""))}
+function trialState(t){if(liveTrial(t))return"live";const ti=trialInfo(t);if((ti.end&&String(ti.end).slice(0,10)<TD())||/cancel|ended|expired/i.test(ti.status||""))return"ended";return"pending"}
+function converted(t){const c=co(t)||{};return /paying customer from trial/i.test(c.trialStatus||(t.trial||{}).status||"")||/^paying customer$/i.test(c.customerStatus||"")}
+function trialDay(t){const ti=trialInfo(t);if(!ti.start)return null;const s=new Date(String(ti.start).slice(0,10)+"T12:00:00Z"),e=ti.end?new Date(String(ti.end).slice(0,10)+"T12:00:00Z"):null;const n=new Date(TD()+"T12:00:00Z");
+  return{d:Math.floor((n-s)/864e5)+1,len:e?Math.round((e-s)/864e5)+1:null,left:e?Math.round((e-n)/864e5):null}}
+function touchAt(t){const l=S.live[t.dealId]||{};return [lastTouch(t),l.lastContacted].filter(Boolean).sort().pop()||null}
+function nextAct(t){const x=(S.live[t.dealId]||{}).nextAct;return x&&new Date(x)>Date.now()-36e5?x:null}
+function loginSent(t){const c=edit(t.dealId).checks||{};if(typeof c.sendLogin==="boolean")return c.sendLogin;return !!(((t.checklistAuto||{}).sendLogin||{}).done||edit(t.dealId).followupSentAt)}
+const dAgo=iso=>iso?Math.max(0,Math.floor(-days(iso))):null;
+const agoTxt=iso=>{const n=dAgo(iso);return n==null?"never":n===0?"today":n+"d ago"};
+function snoozed(k){const z=((S.edits._general||{}).snooze||{})[k];return !!(z&&z>=TD())}
+function snooze(k,n){const until=new Date(Date.now()+n*864e5).toLocaleDateString("en-CA",{timeZone:tz});const cur=(S.edits._general||{}).snooze||{};const nx={};Object.entries(cur).forEach(([a,b])=>{if(b>=TD())nx[a]=b});nx[k]=until;saveEdit("_general",{snooze:nx})}
+function meetBeforeEnd(t,nm){const e=trialInfo(t).end;return !!(nm&&e&&new Date(nm)<=new Date(String(e).slice(0,10)+"T23:59:59"))}
+/* prospect said they'd go back to their team / check something first, then book */
+const BACKRE=/\b(go(ing)? back|check(ing)?|talk(ing)?|align(ing)?|discuss(ing)?|review(ing)?|run(ning)? (it|this) by|loop(ing)? in|sync(ing)?|present(ing)?|share|ask(ing)?|confirm(ing)?|decid(e|ing))\b[^.;]{0,60}\b(team|manager|boss|vp|cfo|ceo|cro|cto|leadership|internally|finance|procurement|security|infosec|it|legal|budget|stakeholders?|co-?founder|head of)\b|\binternal(ly)? (discussion|review|alignment)|\b(get|come) back to (us|you|me)|\bcircle back|\breconnect (after|when|in|once)|\bwill (book|reschedule|propose|pick|send (new )?times)|\bpick (a )?(day|time)|\bafter (thanksgiving|the holidays)/i;
+function wentBack(t){const items=(t.getBackItems||[]).filter(x=>BACKRE.test(x));const st=t.status||{};if(!items.length&&BACKRE.test([st.summary,st.nextStep].join(" ")))items.push(st.nextStep||st.summary);return items}
+const LOSTRE=/declin|cancel|no.?show|didn'?t (join|show)|did not (join|show)|reschedul|pushed|postpon/i;
+function whyNoNext(t){const st=t.status||{};const txt=[st.summary,st.nextStep].join(" ");const li=(t.engagement||{}).lastInboundAt;const ta=touchAt(t);const w=waiting(t);
+  if(LOSTRE.test(txt))return"Cancelled / rescheduled · "+(st.summary||"");
+  if(w.on&&!w.auto&&w.note)return"Waiting on them · "+w.note;
+  if(/\b(await|waiting|wait on|pending)\b/i.test(txt))return"Waiting on them · "+(st.nextStep||st.summary||"");
+  if(li&&ta&&new Date(ta)>new Date(li)&&days(li)<-7)return"Ghosting · no reply since "+fmtDate(li)+", you last reached out "+agoTxt(ta);
+  if(!li)return"Never replied · "+(st.summary||"no reply on record");
+  return"No reply since "+fmtDate(li)+(st.summary?" · "+st.summary:"")}
+/* things the prospect said they'd send or do (getBackItems that name them or are an action of theirs) */
+function theyOwe(t){const names=(t.contacts||[]).map(c=>(c.name||"").split(/[\s(]/)[0].toLowerCase()).filter(x=>x.length>1);
+  return (t.getBackItems||[]).filter(x=>{const f=x.trim().split(/[\s:]/)[0].toLowerCase();return names.includes(f)||/^(they|customer|prospect)\b/i.test(x)||/\b(to )?(send|share|forward|provide|confirm|pick|run|review|decide|update|get back)\b/i.test(x)})}
+/* parked: next meeting 2+ weeks out (pin to keep it in view) */
+const PARKD=14;
+function parkedUntil(t){if(edit(t.dealId).pinned||liveTrial(t))return null;const nm=nextMeet(t);return nm&&days(nm)>PARKD?nm:null}
+/* what needs a touch on one deal, most urgent first */
+function touches(t){const out=[];const k=kindOf(t);if(!active(t)||!mineOnly(t)||junk(t)||ended(t)||converted(t)||!["trial","validation","closing","qualified"].includes(k))return out;
+  const add=(rule,sev,label,sub)=>{const key=t.dealId+":"+rule;if(!snoozed(key))out.push({t,rule,key,sev,label,sub})};
+  const ta=touchAt(t),nm=nextMeet(t),na=nextAct(t);const f=fuState(t);
+  if(f&&!f.sent&&days(f.date)>-14)add("fu",3,"Send follow-up","Call "+fmtDate(f.date));
+  const pk=parkedUntil(t);
+  if(pk){if(!ta||days(ta)<-14)add("warm",2,"Keep warm","Meeting "+fmtDate(pk)+" · last touch "+agoTxt(ta)+" · send a value touch (signal, list, case study)");return out.sort((a,b)=>b.sev-a.sev)}
+  const li0=(t.engagement||{}).lastInboundAt,lc0=t.lastCall&&t.lastCall.date;const ow=theyOwe(t);
+  if(nm&&days(nm)>0&&days(nm)<=7&&ow.length&&(!li0||(lc0&&li0.slice(0,10)<lc0)||days(li0)<-5))add("chase",3,"Chase before "+fmtDate(nm),"Still waiting on: "+ow[0]+(ow.length>1?" (+"+(ow.length-1)+" more)":"")+" · "+(li0?"no reply since "+fmtDate(li0):"no reply yet"));
+  else if(nm&&days(nm)>0&&days(nm)<=7&&(!ta||days(ta)<-14))add("confirm",2,"Confirm "+fmtDate(nm,true),"Last touch "+agoTxt(ta)+" · confirm it's still on and who's joining");
+  if(liveTrial(t)){const td=trialDay(t)||{};const c=credits(t);const ft=feat(t);const soon=nm&&days(nm)<3;const cr=(c.used??0)+(c.alloc!=null?" of "+c.alloc:"")+" credits used";
+    if(td.left!=null&&td.left<=3&&!meetBeforeEnd(t,nm))add("ending",3,"Trial ends "+fmtDate(trialInfo(t).end),"Ends "+fmtDate(trialInfo(t).end)+" · "+cr);
+    else if(td.d>=3&&!c.used&&(!(t.engagement||{}).lastInboundAt||days(t.engagement.lastInboundAt)<-5))add("zero",3,"No credits spent + quiet",["no reply in "+(dAgo((t.engagement||{}).lastInboundAt)??"?")+"d",`Day ${td.d}${td.len?" of "+td.len:""}`,"CRM: "+cr,loginSent(t)?"login sent":"login never sent","check the usage dashboard for logins"].filter(Boolean).join(" · "));
+    else if(!soon&&(!ta||days(ta)<-4))add("mid",2,"Mid-trial check-in",[cr,ft.api?"API connected":"",ft.crm?"CRM connected":"","last touch "+agoTxt(ta)].filter(Boolean).join(" · "))}
+  const wb=wentBack(t);if(wb.length&&!nm&&(!ta||days(ta)<-4))add("owed",2,"Said they'd get back to you",wb[0]+" · no touch in "+(dAgo(ta)??"?")+"d");
+  const _nm=nm,_td=liveTrial(t)?trialDay(t):null;
+  out.forEach(x=>{x.today=x.rule==="fu"||(x.rule==="ending"&&_td&&_td.left!=null&&_td.left<=1)||(["chase","confirm"].includes(x.rule)&&_nm&&days(_nm)<=2)||(x.rule==="zero"&&_td&&_td.left!=null&&_td.left<=3)});
+  if(!nm&&!na&&!out.some(x=>["ending","zero","mid","owed"].includes(x.rule)))add("nonext",ta&&days(ta)>-7?2:3,"No next step booked",whyNoNext(t));
+  return out.sort((a,b)=>b.sev-a.sev)}
+const RULES=[["fu","Follow-ups to send"],["ending","Trials ending"],["zero","Trials gone quiet"],["mid","Mid-trial check-ins"],["owed","Said they'd get back to you"],["chase","Chase before the meeting"],["confirm","Confirm upcoming meetings"],["warm","Keep warm (parked deals)"],["nonext","No next step booked"]];
+function allTouches(){return S.trials.flatMap(touches)}
+function touchCount(){return new Set(allTouches().filter(x=>x.sev>=2).map(x=>x.t.dealId)).size}
+/* trials that rolled onto a paid plan: from the CRM company records */
+function rolled(){const seen=(S.edits._general||{}).seenPaid||{};const m={};
+  ((S.alerts||{}).rolled||[]).forEach(r=>{const k=r.companyId||r.company;m[k]={company:r.company,plan:r.plan,at:r.at,arr:r.arr,link:r.link,key:k}});
+  S.trials.forEach(t=>{if(converted(t)){const c=co(t)||{};const k=c.id||t.company;if(!m[k])m[k]={company:t.company,plan:c.plan,key:k,link:t.dealUrl}}});
+  return Object.values(m).filter(r=>!seen[r.key])}
+/* ---------- filtering ---------- */
+function stageOf(t){const l=S.live[t.dealId];return l&&l.stageId?{id:l.stageId,label:stageLabel(l.stageId),live:true}:{id:t.stageId,label:t.stage||stageLabel(t.stageId),live:false}}
+const isClosed=t=>["closedwon","closedlost"].includes(stageOf(t).id);
+const active=t=>!edit(t.dealId).archived&&!isClosed(t);
+function match(t){if(!S.q)return true;const q=S.q.toLowerCase();return [t.company,t.useCase,...(t.contacts||[]).flatMap(c=>[c.name,c.email,c.phone])].some(v=>(v||"").toLowerCase().includes(q))}
+const tier=p=>p.score>=70?"hot":p.score>=50?"warm":"cool";const TIERL={hot:"Top",warm:"Medium",cool:"Lower"};
+const fresh=t=>t.postCallAt&&(Date.now()-new Date(t.postCallAt))<36*36e5&&!edit(t.dealId).followupSentAt;
+function ranked(list){return list.filter(match).map(t=>({t,p:priority(t)})).sort((a,b)=>(fresh(b.t)-fresh(a.t))||(!!edit(b.t.dealId).pinned-!!edit(a.t.dealId).pinned)||(b.p.score-a.p.score))}
+const OPPK=["trial","validation","qualified","closing"];
+const tabOf=t=>{const k=kindOf(t);if(k==="trial")return trialState(t)==="pending"?"validation":"trial";if(k==="qualified")return"validation";return k};
+const inTab=tab=>S.trials.filter(t=>tab==="cleared"?!active(t):active(t)&&tabOf(t)===tab);
+/* scoping deals stay in Active opps while something is moving: meeting booked, touched in 14 days, or pinned */
+const scopingLive=t=>!!(nextMeet(t)||nextAct(t)||edit(t.dealId).pinned||(touchAt(t)&&days(touchAt(t))>-14));
+const toClose=()=>S.trials.filter(t=>active(t)&&!junk(t)&&ended(t));
+
+/* ---------- render ---------- */
+function render(){renderSync();renderStrip();renderTabs();
+  const a=document.activeElement;const keepQ=a&&a.id==="qText";if(!keepQ&&a&&a.closest&&a.closest("#view")&&(a.tagName==="TEXTAREA"||a.tagName==="SELECT"||(a.tagName==="INPUT"&&a.type!=="checkbox")))return;
+  const qv=keepQ?a.value:null;
+  ({prio:renderPrio,todo:renderTodo,trial:()=>renderList("trial"),validation:()=>renderList("validation"),inbound:()=>renderList("inbound"),closing:()=>renderList("closing"),opps:renderOpps,updates:renderUpdates})[S.tab]();
+  if(keepQ&&$("qText")){$("qText").value=qv;$("qText").focus()}}
+function renderSync(){const s=S.sync;$("syncLine").textContent=(s?("Synced "+ago(s.lastSync)+(s.running?" · sync running…":"")):"Waiting for first sync")+(S.liveAt?" · CRM live "+ago(new Date(S.liveAt).toISOString()):"")}
+function renderStrip(){const T=S.trials.filter(active);const tn=touchCount();const lv=T.filter(t=>kindOf(t)==="trial"&&liveTrial(t)).length;const cl=toClose().length;const R=rolled().length;
+  $("strip").innerHTML=`<div class="stat click ${tn?"alert":""}" data-gotab="prio"><b>${tn}</b><span>accounts to touch${(()=>{const n=new Set(allTouches().filter(x=>x.today).map(x=>x.t.dealId)).size;return n?` · <b style="display:inline;font-size:inherit;color:#7a5600">${n} today</b>`:""})()}</span></div>
+   <div class="stat click" data-gotab="trial"><b>${lv} · ${S.trials.filter(t=>active(t)&&kindOf(t)==="validation").length}</b><span>live trials · data validations</span></div>
+   <div class="stat click" data-gotab="validation"><b>${inTab("validation").filter(t=>!parkedUntil(t)&&(kindOf(t)==="qualified"&&scopingLive(t)||kindOf(t)==="trial")).length}</b><span>in scoping & discovery</span></div>
+   ${R?`<div class="stat click" data-gotab="prio" style="border-color:var(--good)"><b style="color:var(--good)">${R}</b><span>rolled onto paid</span></div>`:`<div class="stat click ${cl?"warn":""}" data-gotab="opps"><b>${cl}</b><span>to close out</span></div>`}`}
+function renderTabs(){document.querySelectorAll(".tab").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===S.tab));
+  document.querySelectorAll("[data-gotab]").forEach(el=>el.onclick=()=>{S.tab=el.dataset.gotab;ls.set("tab",S.tab);S.open=null;render()});
+  const np=t=>!parkedUntil(t);$("n-trial").textContent=inTab("trial").filter(np).length;$("n-validation").textContent=inTab("validation").filter(t=>np(t)&&(kindOf(t)!=="qualified"||scopingLive(t))).length;$("n-closing").textContent=inTab("closing").filter(np).length||"";
+  const cl=toClose().length+S.trials.filter(t=>active(t)&&stageAdvice(t)).length;$("n-opps").textContent=cl||"";
+  $("n-prio").textContent=touchCount()||"";$("n-todo").textContent=rightNow().length||"";
+  $("hint").textContent=({prio:"",todo:"",trial:"Live trials and ones that just ended.",qualified:"Demo done, no trial or data validation agreed yet.",validation:"Data validations, plus deals still scoping: trial agreed but not started, or post-demo and still meeting.",inbound:"Self-serve signups. Real-looking ones sit on top; likely spam is folded away at the bottom.",closing:"Deals in Proposal, Procurement and Contract Sent.",opps:"Stage moves, close-outs and the re-engage list.",updates:"Stand-up updates. Click any text to edit; Enter saves."})[S.tab]}
+/* ---------- key updates ---------- */
+S.updates=[];
+function renderUpdates(){const v=$("view");const U=S.updates.slice().sort((a,b)=>(b.to||"").localeCompare(a.to||""));
+  if(!U.length){v.innerHTML='<div class="empty">No updates yet. Add one with + New update period.</div>';return}
+  const ta=(f,val,ph,cls)=>`<textarea class="uin ${cls||""}" data-f="${f}" rows="1" placeholder="${ph}" aria-label="${ph}">${esc(val||"")}</textarea>`;
+  const row=(sec,x,i)=>`<div class="urow" data-sec="${sec}" data-i="${i}">${ta("company",x.company,"Company","co")}${ta("note",x.note,"Update")}<button class="x" data-udel type="button" aria-label="Delete">×</button></div>`;
+  const qrow=(x,i)=>`<div class="urow q ${x.done?"done":""}" data-sec="asks" data-i="${i}"><input type="checkbox" data-udone ${x.done?"checked":""} title="Answered" aria-label="Answered">${ta("company",x.company,"Company","co")}${ta("note",x.note,"Question")}${ta("answer",x.answer,"TBD","ans"+(x.answer&&!/^tbd$/i.test(x.answer)?" has":""))}<button class="x" data-udel type="button" aria-label="Delete">×</button></div>`;
+  const blk=(u,sec,label,cls,inner,head)=>`<div class="ublk ${cls}"><h3>${label}</h3>${head||""}${inner}<button class="uadd" data-uadd="${sec}" type="button">+ Add</button></div>`;
+  v.innerHTML=`<div class="upd"><div><button class="btn sm" id="uNew" type="button">+ New update period</button></div>${U.map(u=>`<section class="uper" data-uid="${esc(u.id)}"><header>${ta("title",u.title||(fmtDate(u.from)+" – "+fmtDate(u.to)),"Time frame, e.g. Nov 3 – Nov 5","ttl")}${ta("subtitle",u.subtitle,"Note","sub")}</header>
+    ${blk(u,"topOfMind","Top of mind","",(u.topOfMind||[]).map((x,i)=>row("topOfMind",x,i)).join(""))}
+    ${blk(u,"movement","Movement","",(u.movement||[]).map((x,i)=>row("movement",x,i)).join(""))}
+    <div class="ublk"><h3>Meetings<span class="ulg"><span><i class="fd"></i>First demo</span><span><i></i>Other</span></span></h3>${[["rest","Rest of the week"],["next","Next week"]].map(([g,l])=>`<p class="ugrp">${l}</p>${(u.meetings||[]).map((x,i)=>x.group===g?`<div class="urow m${/first demo/i.test(x.type||"")?" fd":""}" data-sec="meetings" data-i="${i}">${ta("day",x.day,"Day")}${ta("company",x.company,"Company","co")}${ta("type",x.type,"Call type, e.g. first demo")}<button class="x" data-udel type="button" aria-label="Delete">×</button></div>`:"").join("")}<button class="uadd" data-uadd="meetings" data-ugroup="${g}" type="button">+ Add</button>`).join("")}</div>
+  </section>`).join("")}</div>`;
+  const U0=id=>S.updates.find(x=>x.id===id);
+  const save=async(id,patch)=>{const u=U0(id);if(!u||!S.db)return;Object.assign(u,patch);try{await S.db.doc("updates/"+id).update(patch)}catch(e){toast("Couldn't save. Try again.")}};
+  const fit=el=>{if(CSS.supports&&CSS.supports("field-sizing","content"))return;el.style.height="auto";el.style.height=el.scrollHeight+2+"px"};
+  v.querySelectorAll("textarea.uin").forEach(el=>{fit(el);el.oninput=()=>fit(el);el.onkeydown=ev=>{if(ev.key==="Enter"&&!ev.shiftKey){ev.preventDefault();el.blur()}};
+    el.onchange=()=>{const id=el.closest("[data-uid]").dataset.uid;const u=U0(id);const r=el.closest(".urow");const val=el.value.trim();
+      if(!r){save(id,{[el.dataset.f]:val});return}
+      const sec=r.dataset.sec,i=Number(r.dataset.i);const arr=(u[sec]||[]).map((x,j)=>j===i?Object.assign({},x,{[el.dataset.f]:val}):x);save(id,{[sec]:arr});
+      if(sec==="meetings"&&el.dataset.f==="type")r.classList.toggle("fd",/first demo/i.test(val));
+      if(el.dataset.f==="answer")el.classList.toggle("has",!!val&&!/^tbd$/i.test(val))}});
+  v.querySelectorAll("[data-udone]").forEach(cb=>cb.onchange=()=>{const id=cb.closest("[data-uid]").dataset.uid;const u=U0(id);const i=Number(cb.closest(".urow").dataset.i);
+    save(id,{asks:u.asks.map((x,j)=>j===i?Object.assign({},x,{done:cb.checked}):x)}).then(render)});
+  v.querySelectorAll("[data-udel]").forEach(b=>b.onclick=()=>{const id=b.closest("[data-uid]").dataset.uid;const u=U0(id);const r=b.closest(".urow");const sec=r.dataset.sec,i=Number(r.dataset.i);
+    save(id,{[sec]:(u[sec]||[]).filter((x,j)=>j!==i)}).then(render)});
+  v.querySelectorAll("[data-uadd]").forEach(b=>b.onclick=async()=>{const id=b.closest("[data-uid]").dataset.uid;const u=U0(id);const sec=b.dataset.uadd;
+    await save(id,{[sec]:(u[sec]||[]).concat([sec==="asks"?{company:"",note:"",answer:"",done:false}:sec==="meetings"?{group:b.dataset.ugroup,day:"",company:"",type:""}:{company:"",note:""}])});render();
+    const rows=document.querySelectorAll(`[data-uid="${CSS.escape(id)}"] .urow[data-sec="${sec}"]`);const last=sec==="meetings"?[...rows].filter(r=>(u.meetings[Number(r.dataset.i)]||{}).group===b.dataset.ugroup).pop():rows[rows.length-1];last&&last.querySelector("textarea").focus()});
+  $("uNew").onclick=async()=>{if(!S.db)return;const td=todayStr();const id=td+"-"+uid();const doc={from:td,to:td,title:fmtDate(td)+" – ",subtitle:"",topOfMind:[],asks:[],movement:[],meetings:[],createdAt:new Date().toISOString()};
+    S.updates.push(Object.assign({id},doc));render();try{await S.db.doc("updates/"+id).set(doc)}catch(e){toast("Couldn't save. Try again.")}}}
+
+function renderList(tab){const v=$("view");const R=ranked(inTab(tab));
+  if(!S.loaded){v.innerHTML=`<div class="empty">Loading your trials…</div>`;return}
+  if(!S.trials.length){v.innerHTML=`<div class="empty">No trials yet. The hourly sync adds every CRM deal in Evaluation, plus any trial you've emailed a login for. Press <b>Refresh now</b> to run it.</div>`;return}
+  if(!R.length){v.innerHTML=`<div class="empty">${S.q?`Nothing matches “${esc(S.q)}”.`:tab==="cleared"?"Nothing cleared.":"Nothing here right now."}</div>`;return}
+  // finished ones drop to the bottom (they live in Opp management); waiting-on-customer ones sit under active
+  const ord=x=>ended(x.t)?2:waiting(x.t).on?1:0;R.sort((a,b)=>ord(a)-ord(b));
+  const PK=["trial","validation","closing"].includes(tab)?R.filter(x=>parkedUntil(x.t)).sort((a,b)=>parkedUntil(a.t).localeCompare(parkedUntil(b.t))):[];
+  if(PK.length){const ids=new Set(PK.map(x=>x.t.dealId));for(let i=R.length-1;i>=0;i--)if(ids.has(R[i].t.dealId))R.splice(i,1)}
+  const finish=()=>{if(PK.length){v.insertAdjacentHTML("beforeend",`<details class="spam" data-park ${S.parkOpen?"open":""}><summary>Parked (${PK.length}) · next meeting 2+ weeks out. They show in Priorities when it's time for a touch point.</summary><div class="list">${PK.map(({t,p},i)=>rowHtml(t,p,i)).join("")}</div></details>`);const d=v.querySelector("details[data-park]");d.ontoggle=()=>{S.parkOpen=d.open}}bindRows()};
+  if(tab==="inbound"){const real=R.filter(x=>!junk(x.t)),spam=R.filter(x=>junk(x.t));
+    v.innerHTML=`<div class="list">${real.map(({t,p},i)=>rowHtml(t,p,i)).join("")||'<div class="empty">No real-looking signups right now.</div>'}</div>
+     ${spam.length?`<details class="spam" ${S.spamOpen?"open":""}><summary>Likely spam (${spam.length}) · <button class="linkbtn" type="button" id="clearSpam">Clear all from hub</button></summary><div class="list">${spam.map(({t,p},i)=>rowHtml(t,p,i)).join("")}</div></details>`:""}`;
+    const cs=$("clearSpam");if(cs)cs.onclick=ev=>{ev.preventDefault();spam.forEach(({t})=>saveEdit(t.dealId,{archived:true},true));toast(spam.length+" cleared. Restore any from Opp management.");setTimeout(render,50)};
+    const sp=v.querySelector("details.spam");if(sp)sp.ontoggle=()=>{S.spamOpen=sp.open};
+    bindRows();return}
+  const grp=(G,k,l,sub)=>G[k].length?`<h3 class="sh">${l}<span>${G[k].length} · ${sub}</span></h3><div class="list">${G[k].map(({t,p},i)=>rowHtml(t,p,i)).join("")}</div>`:"";
+  if(tab==="trial"){const G={live:[],ended:[]};R.forEach(x=>G[trialState(x.t)==="live"?"live":"ended"].push(x));
+    v.innerHTML=(grp(G,"live","Live now","trial active in CRM")+grp(G,"ended","Trial ended, still working","decision, extension or wrap-up pending"))||'<div class="empty">No trials right now.</div>';finish();return}
+  if(tab==="validation"){const G={dv:[],scoping:[],quiet:[]};
+    R.forEach(x=>{const k=kindOf(x.t);if(k==="validation")G.dv.push(x);else if(k==="trial"||scopingLive(x.t))G.scoping.push(x);else G.quiet.push(x)});
+    v.innerHTML=(grp(G,"dv","Data validations","list with the data team or results out")+grp(G,"scoping","Scoping & discovery","no data in hand yet, still meeting"))||'<div class="empty">Nothing here right now.</div>';
+    if(G.quiet.length){v.innerHTML+=`<details class="spam" ${S.quietOpen?"open":""}><summary>Gone quiet (${G.quiet.length}) · post-demo, nothing booked, no touch in 14+ days. Pin one to keep it above.</summary><div class="list">${G.quiet.map(({t,p},i)=>rowHtml(t,p,i)).join("")}</div></details>`;const d=v.querySelector("details.spam");d.ontoggle=()=>{S.quietOpen=d.open}}
+    finish();return}
+  v.innerHTML=R.length?`<div class="list">${R.map(({t,p},i)=>rowHtml(t,p,i)).join("")}</div>`:'<div class="empty">Nothing active right now.</div>';finish()}
+
+function rowHtml(t,p,i){const h=health(t);const c=credits(t);const open=S.open===t.dealId;const inbound=source(t)==="inbound";const e=edit(t.dealId);const k=kindOf(t);const live=liveTrial(t);
+  const pct=c.alloc?Math.min(100,Math.round((c.used||0)/c.alloc*100)):0;
+  const credTxt=c.alloc!=null?`${c.used??"–"} / ${c.alloc}`:(c.used!=null?`${c.used} used`:"–");
+  const nm=nextMeet(t);const td=live?trialDay(t):null;const ft=feat(t);const tc=touches(t)[0];
+  const sub=[isClosed(t)?stageOf(t).label:stageOf(t).label,t.amount?"$"+Number(t.amount).toLocaleString():"",td&&td.len?`Day ${Math.max(1,td.d)} of ${td.len}`:""].filter(Boolean).join(" · ");
+  const third=k==="trial"||k==="validation"&&c.used!=null?`<div class="cred"><span class="n">${esc(credTxt)}</span> <span class="msg">credits</span>${c.alloc?`<div class="meter ${pct>80?"hi":""}"><i style="width:${pct}%"></i></div>`:""}</div>`:`<div class="cred"></div>`;
+  const chips=live?`<span class="chip ${loginSent(t)?"c-ok":"c-bad"}">Login ${loginSent(t)?"sent":"not sent"}</span> ${ft.api?'<span class="chip c-ok">API connected</span> ':""}${ft.crm?'<span class="chip c-ok">CRM connected</span>':""}`:"";
+  const nextLine=inbound?esc(nextInbound(t)||"Start outreach"):nm?`<span class="chip c-ok">${esc(fmtDate(nm,true))}</span>`:`<span class="chip c-muted">Nothing booked</span>`;
+  const tdy=touches(t).some(x=>x.today);
+  return `<div class="row ${open?"open":""} ${tdy?"today":""} tier-${tier(p)}" data-id="${esc(t.dealId)}">
+   <button class="sum" type="button" aria-expanded="${open}">
+     <div class="co"><strong>${esc(dealName(t))}${e.pinned?" ★":""}</strong><small>${esc(sub)}</small></div>
+     <div><span class="pill h-${esc(h)}">${esc(h.replace("-"," "))}</span></div>
+     ${third}
+     <div class="ns">${(()=>{const s=statusLine(t);return `<span class="status ${s.cls}">${esc(s.txt)}</span>`})()} ${chips}<p>${nextLine}</p></div>
+     <div class="todo-n">${fuChip(t)}${tc?`<span class="chip ${tdy?"c-today":tc.sev>=3?"c-bad":tc.sev===2?"c-warn":"c-muted"}">${tdy?"Today: ":""}${esc(tc.label)}</span>`:parkedUntil(t)?`<span class="chip c-muted">Parked until ${esc(fmtDate(parkedUntil(t)))}</span>`:""}</div>
+   </button>
+   ${e.archived?"":`<button class="x rowx" data-hide type="button" title="Hide from the hub (stays as-is in CRM)" aria-label="Hide from hub">×</button>`}
+   ${open?detailHtml(t,p):""}
+  </div>`}
+
+function nextInbound(t){const f=INBOUND_CHECKS.find(([k])=>!checkState(t,k).done);return f?"Next: "+f[1]:null}
+
+function contactHtml(c){return `<div class="contact">
+   <div class="who"><strong>${esc(c.name||"Unknown")}${c.primary?' <span class="chip c-muted">Primary</span>':""}</strong><span>${esc(c.title||"")}</span></div>
+   <div class="lines">
+     ${c.email?`<button class="copy" data-copy="${esc(c.email)}" type="button" title="Copy email">${esc(c.email)}</button>`:'<span class="none">no email</span>'}
+     ${c.phone?`<button class="copy" data-copy="${esc(c.phone)}" type="button" title="Copy phone">${esc(c.phone)}</button>`:'<span class="none">no phone</span>'}
+     ${c.crmUrl?`<a href="${esc(c.crmUrl)}" target="_blank" rel="noopener" class="msg">CRM ↗</a>`:""}
+   </div></div>`}
+
+function checkLi(t,k,label,meta){const s=checkState(t,k);const a=autoFor(t,k);meta=meta||{};
+  let sub="";if(k==="fuInvite"){const f=fuState(t);sub=`email ${s.mail?"✓ sent":"✗ not sent"} · invite ${s.inv?"✓ sent":"✗ not sent"}`+(!s.mail&&f&&f.inc.length?" · include: "+f.inc.join("; "):"")}
+  return `<li class="${s.done?"done":""}"><label><input type="checkbox" data-check="${esc(k)}" ${s.done?"checked":""}><span><span class="t">${meta.promise?'<span class="pre">Promised</span>':""}${esc(label)}</span>${!s.manual&&a.done?'<span class="tag">auto</span>':""}${sub?`<span class="ev">${sub}</span>`:""}</span></label></li>`}
+function checklistHtml(t){const L=checksFor(t);const main=L.filter(x=>!x[2].team),team=L.filter(x=>x[2].team);
+  const teamOpen=team.filter(([k])=>!checkState(t,k).done);
+  const mine=todos(t).map(x=>`<li class="${x.done?"done":""}"><label><input type="checkbox" data-todo="${esc(x.id)}" data-home="${esc(x.home)}" ${x.done?"checked":""}><span><span class="t">${esc(x.text)}</span><span class="tag">yours${x.due?" · due "+esc(fmtDate(x.due)):""}</span></span></label><button class="x" data-deltodo="${esc(x.id)}" data-home="${esc(x.home)}" type="button" aria-label="Delete to-do">×</button></li>`).join("");
+  return `<ul class="checks">${main.map(([k,l,m])=>checkLi(t,k,l,m)).join("")}${mine}</ul>
+   ${team.length?`<details class="more"><summary>Team / internal items (${teamOpen.length} open)</summary><ul class="checks">${team.map(([k,l,m])=>checkLi(t,k,l,m)).join("")}</ul></details>`:""}
+   <form class="add" data-addtodo><input type="text" class="field" id="todo-${esc(t.dealId)}" placeholder="Add a to-do for ${esc(t.company)}" aria-label="New to-do"><input type="date" class="field" style="flex:0 0 auto" id="due-${esc(t.dealId)}" aria-label="Due date"><button class="btn sm" type="submit">Add</button></form>`}
+
+function editFormHtml(t){const o=ov(t);const st=t.status||{};const n=nextInfo(t);
+  const dt=(o.nextStepDate||n.date)?new Date(o.nextStepDate||n.date):null;const local=dt&&!isNaN(dt)?new Date(dt.getTime()-dt.getTimezoneOffset()*6e4).toISOString().slice(0,16):"";
+  return `<form class="form" data-editform>
+    <label for="f-ns-${esc(t.dealId)}">Next step</label><input class="field" id="f-ns-${esc(t.dealId)}" name="nextStep" value="${esc(o.nextStep||n.text||"")}">
+    <label for="f-nd-${esc(t.dealId)}">Next step date</label><input class="field" type="datetime-local" id="f-nd-${esc(t.dealId)}" name="nextStepDate" value="${esc(local)}">
+    <label for="f-su-${esc(t.dealId)}">Current status</label><input class="field" id="f-su-${esc(t.dealId)}" name="summary" value="${esc(o.summary||st.summary||"")}">
+    <label for="f-he-${esc(t.dealId)}">Health</label><select id="f-he-${esc(t.dealId)}" name="health">${HEALTHS.map(h=>`<option ${h===health(t)?"selected":""}>${h}</option>`).join("")}</select>
+    <label for="f-le-${esc(t.dealId)}">Login email</label><input class="field" id="f-le-${esc(t.dealId)}" name="loginEmail" value="${esc(loginEmail(t)||"")}">
+    <label for="f-ca-${esc(t.dealId)}">Credits allocated</label><input class="field" type="number" min="0" id="f-ca-${esc(t.dealId)}" name="creditsAllocated" value="${esc(credits(t).alloc??"")}">
+    <div class="full"><button class="btn sm ghost" type="button" data-resetedit>Use synced values</button><button class="btn sm" type="button" data-canceledit>Cancel</button><button class="btn sm primary" type="submit">Save</button></div>
+  </form>`}
+
+function lostFormHtml(t){const id=esc(t.dealId);const dup=/duplicate/i.test(JSON.stringify([t.status,t.internalFollowups]));const junk=(t.icp||{}).junk;
+  const d=S.lostDraft&&S.lostDraft.id===t.dealId?S.lostDraft:{tier1:dup||junk?"Admin":"",tier2:dup?"Duplicate":"",reengage:dup||junk?"No":"",comp:LOST.comp.includes(t.competitor)?t.competitor:"",compDetail:"",gap:"",ghost:"",reason:"",rdate:"",noReason:dup?"Duplicate deal":junk?"Junk signup":""};
+  const R=LOSTRULES[d.tier1]||{t2:[],comp:[]};
+  const opt=(arr,v)=>`<option value="">Choose…</option>`+arr.map(x=>`<option ${x===v?"selected":""}>${esc(x)}</option>`).join("");
+  return `<form class="lost" data-lostform novalidate>
+   <h4>Close lost in CRM</h4>
+   <label for="l1-${id}">Reason <span class="req">*</span></label><select id="l1-${id}" name="tier1">${opt(LOST.tier1,d.tier1)}</select>
+   ${d.tier1?`<label for="l2-${id}">Detail <span class="req">*</span></label><select id="l2-${id}" name="tier2">${opt(R.t2,R.t2.includes(d.tier2)?d.tier2:"")}</select>`:`<span></span><span class="msg">Pick a reason first. The form then shows only the fields that reason needs.</span>`}
+   ${d.tier1&&R.needComp?`<label for="l4-${id}">Competitor name <span class="req">*</span></label><select id="l4-${id}" name="comp">${opt(R.comp,R.comp.includes(d.comp)?d.comp:"")}</select>
+   <label for="l5-${id}">${d.comp==="Other"?`Which competitor <span class="req">*</span>`:"Other competitors involved"}</label><input id="l5-${id}" name="compDetail" value="${esc(d.compDetail)}" placeholder="${d.comp==="Other"?"e.g. Competitor E":"Optional"}">`:""}
+   ${d.tier1==="No decision"?`<label>Competitor name</label><span class="msg">No Competitor (set for you)</span>`:""}
+   ${d.tier2==="Missing feature"?`<label for="l6-${id}">What was missing <span class="req">*</span></label><input id="l6-${id}" name="gap" value="${esc(d.gap)}" placeholder="What was missing">`:""}
+   ${d.tier2==="Went dark"?`<label for="l7-${id}">Who went dark <span class="req">*</span></label><input id="l7-${id}" name="ghost" value="${esc(d.ghost)}" placeholder="e.g. champion, whole company, economic buyer">`:""}
+   ${d.tier1?`<label for="l3-${id}">Re-engage later? <span class="req">*</span></label><select id="l3-${id}" name="reengage">${opt(["Yes","No"],d.reengage)}</select>`:""}
+   ${d.tier1&&d.reengage==="Yes"?`<label for="l3d-${id}">Re-engage date <span class="req">*</span></label><input type="date" id="l3d-${id}" name="rdate" value="${esc(d.rdate)}">`:""}
+   ${d.tier1&&d.reengage==="No"?`<label for="l3n-${id}">Why not re-engage <span class="req">*</span></label><input id="l3n-${id}" name="noReason" value="${esc(d.noReason)}">`:""}
+   ${d.tier1?`<label for="l8-${id}">Closed lost notes</label><input id="l8-${id}" name="reason" value="${esc(d.reason)}" placeholder="Optional">`:""}
+   <div class="full"><span class="msg err" data-lostmsg></span><button class="btn sm" data-cancel type="button">Cancel</button><button class="btn sm primary" type="submit">Close lost in CRM</button></div>
+  </form>`}
+function detailHtml(t,p){const e=edit(t.dealId);const o=ov(t);const st=t.status||{};const n=nextInfo(t);const c=credits(t);const inbound=source(t)==="inbound";const k=kindOf(t);const live=liveTrial(t);const ti=trialInfo(t);const icp=t.icp||{};
+  const stageSel=`<select id="stage-${esc(t.dealId)}" data-stage aria-label="Deal stage">${STAGES.map(([id,l])=>`<option value="${id}" ${id===stageOf(t).id?"selected":""}>${l}</option>`).join("")}</select>`;
+  const conf=S.confirm&&S.confirm.id===t.dealId?(S.confirm.stageId==="closedlost"?lostFormHtml(t):`<div class="confirm">Move to <b>${esc(S.confirm.label)}</b> in CRM? <button class="btn sm primary" data-confirm type="button">Move deal</button><button class="btn sm" data-cancel type="button">Cancel</button></div>`):"";
+  const busy=S.busy[t.dealId];const nm=nextMeet(t);const ft=feat(t);const td=trialDay(t);
+  const yes=(ok,l)=>`<span class="chip ${ok?"c-ok":"c-bad"}" style="margin:0">${l} ${ok?"✓":"✗"}</span>`;
+  const trialBox=(k==="trial")?`<section class="sec"><h3>Trial · ${live?"live":trialState(t)==="ended"?"ended "+esc(fmtDate(ti.end)):"not started"}</h3>
+     ${live?trackerHtml(t):""}
+     <dl class="kv" style="margin-top:8px">
+       <dt>Dates</dt><dd>${ti.start?esc(fmtDate(ti.start)):"?"} → ${ti.end?esc(fmtDate(ti.end)):"?"}${td&&td.len&&live?` <span class="chip ${td.left<=3?"c-warn":"c-muted"}" style="margin:0">Day ${Math.max(1,td.d)} of ${td.len} · ${td.left<0?"ended":td.left+"d left"}</span>`:""}</dd>
+       <dt>Credits</dt><dd style="flex-direction:column;align-items:stretch;gap:4px"><span class="mono">${c.used??"–"} used${c.alloc!=null?" of "+c.alloc:""}${c.last!=null?` <span class="msg">· last used ${c.last===0?"today":c.last+"d ago"}</span>`:""}</span>${c.alloc?`<div class="meter ${c.used/c.alloc>.8?"hi":""}" style="max-width:260px"><i style="width:${Math.min(100,Math.round((c.used||0)/c.alloc*100))}%"></i></div>`:""}</dd>
+       <dt>Setup</dt><dd>${yes(loginSent(t),"Login sent")}${loginSent(t)?"":`<button class="btn sm" data-loginsent type="button">Mark sent</button>`}${ft.api?'<span class="chip c-ok" style="margin:0">API connected</span>':""}${ft.crm?'<span class="chip c-ok" style="margin:0">CRM connected</span>':""}${ft.list?'<span class="chip c-ok" style="margin:0">First list built</span>':""}</dd>
+       <dt>Login</dt><dd>${loginEmail(t)?`<button class="copy" data-copy="${esc(loginEmail(t))}" type="button">${esc(loginEmail(t))}</button>`:'<span class="none">no login email</span>'}</dd>
+     </dl></section>`:"";
+  const dvBox=k==="validation"?`<section class="sec"><h3>Data validation</h3><dl class="kv">
+       <dt>Submitted</dt><dd>${yes(checkState(t,"submitDV").done,"Sent to data team")}${checkState(t,"submitDV").done?"":`<button class="btn sm" data-dvsent type="button">Mark submitted</button>`}</dd>
+       <dt>Waiting on</dt><dd>${waiting(t).on?esc(e.waitNote||"them"):'<span class="msg">Nothing</span>'}</dd>
+     </dl></section>`:"";
+  const brief=[t.useCase?`<p>${esc(t.useCase)}</p>`:"",(t.successCriteria||[]).length?`<ul class="b" style="margin-top:6px">${t.successCriteria.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""].join("");
+  const facts=[icp.salesTeam?`<b>${esc(icp.salesTeam)}</b> sellers`:"",icp.employees?Number(icp.employees).toLocaleString()+" employees":"",t.competitor?"vs "+esc(t.competitor):""].filter(Boolean).join(" · ");
+  const owed=(t.getBackItems||[]).slice(0,3);
+  return `<div class="detail">
+   <div class="actions">
+     <button class="btn sm" data-pin type="button">${e.pinned?"Unpin":"Pin"}</button>
+     <button class="btn sm" data-editbtn type="button">Edit</button>
+     ${!isClosed(t)?`<button class="btn sm" data-closelost type="button">Close lost…</button>`:""}
+     ${e.stillActive?`<button class="btn sm" data-finish type="button">Mark finished</button>`:ended(t)?`<button class="btn sm" data-keep type="button">Still working it</button>`:""}
+     ${e.archived?`<button class="btn sm" data-restore type="button">Restore</button>`:`<button class="btn sm ghost danger" data-archive type="button">Clear from hub</button>`}
+     <label class="msg" style="margin-left:auto;display:flex;gap:6px;align-items:center">Type <select id="kind-${esc(t.dealId)}" data-kind>${Object.entries(KINDL).map(([kk,l])=>`<option value="${kk}" ${kk===k?"selected":""}>${l}</option>`).join("")}</select></label>
+   </div>
+   <div class="col">
+     ${S.editing===t.dealId?editFormHtml(t):`<div class="next"><p>${esc(o.summary||st.summary||"No status yet")}</p>
+       <p><b>Next:</b> ${esc(inbound?(nextInbound(t)||"Start outreach"):(n.text||"Not set"))}</p>
+       <div>${nm?`<span class="chip c-ok">Booked ${esc(fmtDate(nm,true))}</span>`:'<span class="chip c-bad">Nothing booked</span>'} <span class="chip c-muted">Last touch ${esc(agoTxt(touchAt(t)))}</span></div></div>`}
+     ${trialBox}${dvBox}
+     <section class="sec"><h3>Links</h3><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+       ${t.dealUrl?`<a class="btn sm" href="${esc(t.dealUrl)}" target="_blank" rel="noopener">CRM ↗</a>`:""}
+       ${billingOf(t)?`<a class="btn sm" href="${esc(billingOf(t))}" target="_blank" rel="noopener">Billing ↗</a><button class="btn sm ghost" data-copy="${esc(billingOf(t))}" type="button">Copy Billing link</button>`:`<input class="field mono" data-billingin id="billing-${esc(t.dealId)}" placeholder="Paste billing link or cust_ ID" autocomplete="off" style="max-width:260px">`}
+       ${t.lastCall&&t.lastCall.url?`<a class="btn sm ghost" href="${esc(t.lastCall.url)}" target="_blank" rel="noopener">Last call ${esc(fmtDate(t.lastCall.date))} ↗</a>`:""}
+       <span class="stage">${stageSel}</span></div>${conf}${busy?`<p class="msg ${busy.err?"err":""}">${esc(busy.msg)}</p>`:""}</section>
+     <section class="sec"><h3>Contacts</h3>${(t.contacts||[]).length?t.contacts.map(contactHtml).join(""):'<p class="none">No contacts on the deal</p>'}</section>
+   </div>
+   <div class="col">
+     <section class="sec"><h3>Use case</h3>${brief||'<p class="none">Not captured yet</p>'}${facts?`<p class="msg" style="margin-top:6px">${facts}</p>`:""}</section>
+     <section class="sec"><h3>To-dos</h3><ul class="checks">${todos(t).map(x=>`<li class="${x.done?"done":""}"><label><input type="checkbox" data-todo="${esc(x.id)}" data-home="${esc(x.home)}" ${x.done?"checked":""}><span><span class="t">${esc(x.text)}</span>${x.due?`<span class="tag">due ${esc(fmtDate(x.due))}</span>`:""}</span></label><button class="x" data-deltodo="${esc(x.id)}" data-home="${esc(x.home)}" type="button" aria-label="Delete to-do">×</button></li>`).join("")}</ul>
+       <form class="add" data-addtodo><input type="text" class="field" id="todo-${esc(t.dealId)}" placeholder="Add a to-do for ${esc(t.company)}" aria-label="New to-do"><input type="date" class="field" style="flex:0 0 auto" id="due-${esc(t.dealId)}" aria-label="Due date"><button class="btn sm" type="submit">Add</button></form></section>
+     ${owed.length?`<section class="sec"><h3>Waiting on them</h3><ul class="b">${owed.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></section>`:""}
+     ${followupHtml(t)}
+   </div>
+  </div>`}
+
+
+/* ---------- to-do home ---------- */
+function generalTodos(){return (S.edits._general||{}).todos||[]}
+const coName=id=>{const t=S.trials.find(x=>x.dealId===id);return t?t.company:null};
+const isNow=x=>x.prio==="now"||x.prio==="today"||x.prio==="asap";
+const autoDone=()=>(S.edits._general||{}).autoDone||{};
+function markAuto(k){const cur=autoDone();saveEdit("_general",{autoDone:Object.assign({},cur,{[k]:todayStr()})})}
+function rightNow(){const out=[];const td=todayStr();const dis=k=>ls.get("dis:"+td+":"+k)||autoDone()[k];
+  const fu={};S.trials.filter(t=>active(t)&&mineOnly(t)&&!ended(t)&&kindOf(t)!=="inbound").forEach(t=>{const f=fuState(t);if(!f||f.sent||days(f.date)<-2.5)return;
+    const k=(t.company||"").toLowerCase();const g=fu[k]=fu[k]||{kind:"fu",company:t.company,dealId:t.dealId,ids:[],keys:[],inc:[],date:f.date};g.ids.push(t.dealId);g.keys.push(f.key);f.inc.forEach(x=>{if(!g.inc.includes(x))g.inc.push(x)})});
+  Object.values(fu).sort((a,b)=>b.date.localeCompare(a.date)).forEach(g=>out.push(g));
+  (((S.sync||{}).orphans)||[]).forEach(o=>{const k="orphan:"+hsh(o.company);if(dis(k))return;out.push({kind:"orphan",dkey:k,company:o.company,text:"Create a CRM deal for "+o.company,sub:[o.title,o.start?fmtDate(o.start,true):"",o.note].filter(Boolean).join(" · ")})});
+  allTodos().forEach(x=>{if(x.done)return;const overdue=x.due&&x.due<=td;out.push({kind:"todo",x,sub:overdue?(x.due<td?"Overdue, was due "+fmtDate(x.due):"Due today"):""})});
+  S.reengage.forEach(r=>{if(!r.done&&r.date&&r.date<=td)out.push({kind:"link",tab:"opps",reid:r.id,text:`Re-engage ${r.company}${r.sdr?" with "+r.sdr:""} (due ${fmtDate(r.date)})`})});
+  return out}
+function otherOpen(){const out=[];const td=todayStr();const dis=k=>ls.get("dis:"+td+":"+k)||autoDone()[k];
+  S.trials.filter(t=>active(t)&&!ended(t)).forEach(t=>{const k=kindOf(t);if(k==="pipeline")return;
+    if(k==="inbound"){if(!junk(t)&&!checkState(t,"email1").done&&!dis(t.dealId+":in"))out.push({kind:"auto",dealId:t.dealId,akey:t.dealId+":in",ck:"email1",company:t.company,text:"New signup looks real: send the first outreach email"});return}
+    if(!mineOnly(t))return;
+    checksFor(t).forEach(([key,label,m])=>{if(!m.urgent||checkState(t,key).done)return;
+      if(key==="fuInvite"){const f=fuState(t);if(!f||f.sent||days(f.date)>=-2.5||days(f.date)<-14)return;out.push({kind:"fu",company:t.company,dealId:t.dealId,ids:[t.dealId],keys:[f.key],inc:f.inc,date:f.date,old:true});return}
+      out.push({kind:"check",dealId:t.dealId,key,text:label,sub:""})});
+    });
+  const mvL=S.trials.filter(t=>active(t)&&stageAdvice(t));const mv=mvL.length;const mvK="mv:"+hsh(mvL.map(t=>t.dealId+stageAdvice(t).to).join(","));if(mv&&!dis(mvK))out.push({kind:"link",tab:"opps",dkey:mvK,text:`${mv} deal${mv>1?"s need a":" needs a"} stage move in CRM`});
+  const clL=toClose();const cl=clL.length;const clK="cl:"+hsh(clL.map(t=>t.dealId).join(","));if(cl&&!dis(clK))out.push({kind:"link",tab:"opps",dkey:clK,text:`${cl} opportunit${cl>1?"ies have":"y has"} finished the trial: close ${cl>1?"them":"it"} out`});
+  return out}
+function todoItem(x,showCo){const co=x.dealId?(coName(x.dealId)||x.company):null;
+  const meta=[showCo&&co?esc(co):"",x.due&&!x.sub?"due "+esc(fmtDate(x.due)):"",x.sub?esc(x.sub):""].filter(Boolean).join(" · ");
+  return `<li class="it ${x.done?"done":""}" data-tid="${esc(x.id)}" data-home="${esc(x.home)}"><label><input type="checkbox" data-td ${x.done?"checked":""}><span><span class="t">${esc(x.text)}</span>${meta?`<span class="meta">${meta}</span>`:""}</span></label>
+   <button class="x" data-tdel type="button" aria-label="Delete to-do">×</button></li>`}
+function ckItem(t,key,label,meta,sub,showCo){meta=meta||{};const m=[showCo?esc(t.company):"",sub?esc(sub):""].filter(Boolean).join(" · ");
+  return `<li class="it" data-deal="${esc(t.dealId)}" data-ck="${esc(key)}"><label><input type="checkbox"><span><span class="t">${meta.promise?'<span class="pre">Promised</span>':""}${esc(label)}</span>${m?`<span class="meta">${m}</span>`:""}</span></label>${showCo?`<button class="linkbtn" data-open="${esc(t.dealId)}" type="button" style="white-space:nowrap;margin-top:3px">Open →</button>`:""}</li>`}
+function renderTodo(){const v=$("view");if(!S.loaded){v.innerHTML=`<div class="empty">Loading…</div>`;return}
+  const rn=rightNow();const td=todayStr();const oo=otherOpen();
+  const itemHtml=it=>{if(it.kind==="fu")return `<li class="it"><label><input type="checkbox" data-fu="${esc(it.ids.join(","))}" data-fukeys="${esc(it.keys.join(","))}"><span><span class="t">${it.old?"Follow-up still not sent: ":"Follow up with "}${esc(it.company)}</span><span class="meta">${it.inc.length?"Include: "+esc(it.inc.join(" · ")):"Recap + next steps"} · call ${esc(fmtDate(it.date))}</span></span></label><button class="linkbtn" data-open="${esc(it.dealId)}" type="button" style="white-space:nowrap">Open →</button></li>`;
+    if(it.kind==="orphan")return `<li class="it"><label><input type="checkbox" data-ak="${esc(it.dkey)}"><span><span class="t">${esc(it.text)}</span><span class="meta">${esc(it.sub)}</span></span></label><a class="linkbtn" href="https://crm.example.com/deals" target="_blank" rel="noopener" style="white-space:nowrap">CRM ↗</a></li>`;
+    if(it.kind==="todo")return todoItem(Object.assign({},it.x,{sub:it.sub}),true);
+    if(it.kind==="link")return `<li class="it"><label><input type="checkbox" ${it.reid?`data-redone2="${esc(it.reid)}"`:`data-ak="${esc(it.dkey)}"`}><span><span class="t">${esc(it.text)}</span></span></label><button class="linkbtn" data-go="${it.tab}" type="button" style="white-space:nowrap">Go →</button></li>`;
+    const t=S.trials.find(x=>x.dealId===it.dealId);if(!t)return"";
+    if(it.kind==="check")return ckItem(t,it.key,it.text,{},it.sub,true);
+    return `<li class="it"><label><input type="checkbox" ${it.ck?`data-akck="${esc(it.ck)}" data-akdeal="${esc(it.dealId)}"`:`data-ak="${esc(it.dkey)}"`}><span><span class="t">${esc(it.text)}</span><span class="meta">${esc(it.company)}${it.sub?" · "+esc(it.sub):""}</span></span></label><button class="linkbtn" data-open="${esc(it.dealId)}" type="button" style="white-space:nowrap">Open →</button><button class="x" data-dismiss="${esc(it.akey)}" type="button" title="Hide for today" aria-label="Hide for today">×</button></li>`};
+  const nowHtml=rn.map(itemHtml).join("");const ooHtml=oo.map(itemHtml).join("");
+  const RB=rebookList();const rbOpen=RB.filter(r=>!r.done).length;
+  v.innerHTML=`<form class="qadd" id="qadd"><input type="text" id="qText" placeholder="Add a to-do, e.g. send Bramblecrest the ROI deck" aria-label="New to-do" autocomplete="off"><input type="date" id="qDue" aria-label="Due date (optional)"><button class="btn primary" type="submit">Add</button></form>
+   <p class="qhint">New to-dos go straight into Right now.</p>
+   <section class="now"><h2>Right now<span>${rn.length}</span></h2>${rn.length?`<ul class="checks" style="gap:0">${nowHtml}</ul>`:'<p class="msg">Nothing urgent.</p>'}
+    ${oo.length?`<details class="more" ${S.ooOpen?"open":""} id="ooBox"><summary>Other open checklist items (${oo.length})</summary><ul class="checks" style="gap:0">${ooHtml}</ul></details>`:""}</section>`;
+  $("qadd").onsubmit=ev=>{ev.preventDefault();const txt=$("qText").value.trim();if(!txt)return;quickAdd(txt,$("qDue").value);$("qText").value="";$("qDue").value=""};
+  bindItems(v)}
+function renderPrio(){const v=$("view");if(!S.loaded){v.innerHTML=`<div class="empty">Loading…</div>`;return}
+  const T=allTouches().filter(x=>match(x.t));const R=rolled();
+  const item=x=>`<li class="it ${x.today?"today":""}"><span style="flex:1;min-width:0;padding:2px 0"><span class="t"><b>${esc(dealName(x.t))}</b>${x.today?'<span class="todaytag">Today</span>':""}</span><span class="meta">${esc(x.sub||"")}</span></span>
+     <button class="linkbtn" data-open="${esc(x.t.dealId)}" type="button" style="white-space:nowrap;margin-top:3px">Open →</button><button class="x" data-snooze="${esc(x.key)}" type="button" title="Snooze 3 days" aria-label="Snooze 3 days">×</button></li>`;
+  const nToday=new Set(T.filter(x=>x.today).map(x=>x.t.dealId)).size;
+  const secs=RULES.map(([r,l])=>{const L=T.filter(x=>x.rule===r).sort((a,b)=>(!!b.today)-(!!a.today));if(!L.length)return"";
+    return `<section class="cat"><h2>${l}<span>${L.length}</span></h2><ul class="checks" style="gap:0">${L.map(item).join("")}</ul></section>`}).join("");
+  v.innerHTML=`${R.length?`<section class="now" style="border-top-color:var(--good)"><h2>Rolled onto paid<span>${R.length}</span></h2><ul class="checks" style="gap:0">${R.map(r=>`<li class="it"><span style="flex:1;padding:2px 0"><span class="t"><b>${esc(r.company)}</b></span><span class="meta">${esc([r.plan,r.arr?"$"+Number(r.arr).toLocaleString()+" ARR":"",r.at?"since "+fmtDate(r.at):""].filter(Boolean).join(" · "))}</span></span>${r.link?`<a class="linkbtn" href="${esc(r.link)}" target="_blank" rel="noopener" style="margin-top:3px">CRM ↗</a>`:""}<button class="x" data-seenpaid="${esc(r.key)}" type="button" title="Got it" aria-label="Dismiss">×</button></li>`).join("")}</ul></section>`:""}
+   ${nToday?`<p class="msg" style="margin:0 0 10px"><span class="todaytag" style="margin:0 6px 0 0">Today</span>${nToday} account${nToday>1?"s":""} to handle today, highlighted below.</p>`:""}
+   ${secs?`<div class="cats">${secs}</div>`:'<div class="empty">Every deal has a next step. Nothing to chase.</div>'}
+`;
+  v.querySelectorAll("[data-snooze]").forEach(b=>b.onclick=()=>{snooze(b.dataset.snooze,3);toast("Snoozed 3 days")});
+  v.querySelectorAll("[data-seenpaid]").forEach(b=>b.onclick=()=>{const cur=(S.edits._general||{}).seenPaid||{};saveEdit("_general",{seenPaid:Object.assign({},cur,{[b.dataset.seenpaid]:todayStr()})})});
+  bindItems(v)}
+/* ---------- meetings to book / reschedule ---------- */
+S.rebook=[];
+const RBRE=/reschedul|rebook|re-book|no.?show|didn'?t join|did not join|declined|propose[sd]? (new )?times|send (new )?times|book (a |the )?[\w\s/-]{0,20}(review|call|meeting|session|sync)|get (a |another )?(meeting|call|time)/i;
+function rebookAuto(){return S.trials.filter(t=>active(t)&&mineOnly(t)&&!ended(t)&&kindOf(t)!=="inbound").filter(t=>{const st=t.status||{};const txt=[ov(t).nextStep,st.nextStep,st.summary].join(" ");return nextInfo(t).cal==="gap"||(!nextMeet(t)&&RBRE.test(txt))})
+  .map(t=>({id:"d"+t.dealId,dealId:t.dealId,company:t.company,who:"",note:nextInfo(t).text||(t.status||{}).summary||"",sig:hsh((t.status||{}).nextStep||""),auto:true}))}
+function rebookList(){const by={};S.rebook.forEach(r=>by[r.id]=r);
+  const mine=S.rebook.filter(r=>!r.done||(r.doneAt&&days(r.doneAt)>-1));
+  const auto=rebookAuto().filter(a=>{const d=by[a.id];return !d||(d.done&&d.sig&&d.sig!==a.sig&&!(d.doneAt&&days(d.doneAt)>-1))});
+  return mine.filter(r=>!auto.some(a=>a.id===r.id)).sort((a,b)=>(!!a.done-!!b.done)||(a.addedAt||"").localeCompare(b.addedAt||"")).concat(auto)}
+function rebookHtml(L){const td=todayStr();
+  const row=r=>{const t=r.dealId&&S.trials.find(x=>x.dealId===r.dealId);const nm=t&&nextMeet(t);const km=r.knownMeeting;const booked=!r.done&&nm&&(km==null?(!r.addedAt||new Date(nm)>new Date(r.addedAt)):(km==="none"||new Date(nm).getTime()!==new Date(km).getTime()));const chased=r.chased?Math.floor(-days(r.chased)):null;
+    return `<div class="rb ${r.done?"done":""}" data-rb="${esc(r.id)}"><input type="checkbox" data-rbdone ${r.done?"checked":""} title="Booked" aria-label="Booked">
+     <input type="text" class="rbco" id="rb-co-${esc(r.id)}" data-rbf="company" value="${esc(r.company||"")}" placeholder="Company" aria-label="Company">
+     <input type="text" class="rbw" id="rb-who-${esc(r.id)}" data-rbf="who" value="${esc(r.who||"")}" placeholder="Who" aria-label="Who">
+     <input type="text" class="rbn" id="rb-note-${esc(r.id)}" data-rbf="note" value="${esc(r.note||"")}" placeholder="What's needed" aria-label="Note">
+     <input type="date" class="rbd" id="rb-ch-${esc(r.id)}" data-rbf="chased" value="${esc(r.chased||"")}" title="Last nudged" aria-label="Last nudged">
+     <span class="rbx">${r.dealId?`<button class="linkbtn" data-open="${esc(r.dealId)}" type="button">Open</button>`:""}<button class="x" data-rbdel type="button" aria-label="Remove">×</button></span>
+     ${(r.auto||booked||chased!=null)?`<span class="rbtag">${r.auto?'<span class="chip c-muted" style="margin:0">Suggested from your deals</span>':""}${booked?`<span class="chip c-ok" style="margin:0">Booked ${esc(fmtDate(nm,true))} · tick it off</span>`:""}${chased!=null&&!r.done?`<span class="chip ${chased>=3?"c-warn":"c-muted"}" style="margin:0">${chased<=0?"Nudged today":"Nudged "+chased+"d ago"}</span>`:""}</span>`:""}
+    </div>`};
+  return (L.length?`<div class="rbh"><span>Company</span><span>Who</span><span>What's needed</span><span>Last nudged</span></div>${L.map(row).join("")}`:'<p class="msg">No meetings waiting to be booked.</p>')+
+   `<form class="rbadd" id="rbAdd"><input name="company" placeholder="Company" aria-label="Company" id="rbAddCo"><input name="who" placeholder="Who, e.g. Dana" aria-label="Who" id="rbAddWho"><input name="note" placeholder="e.g. no-show, asked to reschedule, hasn't replied" aria-label="What's needed" id="rbAddNote"><button class="btn sm primary" type="submit">Add</button></form>`}
+async function saveRb(id,patch){if(!S.db){toast("Can't save: hub data unavailable");return}
+  const base=S.rebook.find(r=>r.id===id)||rebookAuto().find(a=>a.id===id)||{id};const next=Object.assign({},base,patch,{updatedAt:new Date().toISOString()});delete next.auto;if(!next.addedAt)next.addedAt=new Date().toISOString();if(next.knownMeeting==null&&next.dealId){const t=S.trials.find(x=>x.dealId===next.dealId);next.knownMeeting=(t&&nextMeet(t))||"none"}
+  S.rebook=S.rebook.filter(r=>r.id!==id).concat([next]);render();try{await S.db.doc("rebook/"+id).set(next)}catch(e){toast("Couldn't save. Try again.")}}
+function bindRebook(v){
+  v.querySelectorAll("[data-rb]").forEach(el=>{const id=el.dataset.rb;
+    el.querySelectorAll("[data-rbf]").forEach(i=>{i.onchange=()=>{i.blur();saveRb(id,{[i.dataset.rbf]:i.value.trim()})};if(i.type==="text")i.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();i.blur()}}});
+    el.querySelector("[data-rbdone]").onchange=ev=>{const d=ev.target.checked;saveRb(id,{done:d,doneAt:d?new Date().toISOString():null});if(d)toast("Marked booked")};
+    el.querySelector("[data-rbdel]").onclick=()=>{const auto=!S.rebook.some(r=>r.id===id);if(auto){saveRb(id,{done:true,doneAt:new Date(Date.now()-2*864e5).toISOString()});toast("Removed");return}
+      S.rebook=S.rebook.filter(r=>r.id!==id);render();S.db&&S.db.doc("rebook/"+id).delete().catch(()=>toast("Couldn't remove it"))}});
+  const f=$("rbAdd");if(f)f.onsubmit=ev=>{ev.preventDefault();document.activeElement&&document.activeElement.blur();const d=new FormData(f);const company=String(d.get("company")||"").trim();if(!company)return;
+    const did=matchCo(company);const t=did&&S.trials.find(x=>x.dealId===did);const id=did?"d"+did:"m"+uid();
+    saveRb(id,{dealId:did||null,company:t?t.company:company,who:String(d.get("who")||"").trim(),note:String(d.get("note")||"").trim(),done:false,doneAt:null,addedAt:new Date().toISOString()});f.reset();toast("Added")}}
+function bindItems(v){
+  v.querySelectorAll("li[data-tid]").forEach(li=>{const tid=li.dataset.tid,home=li.dataset.home;
+    const cb=li.querySelector("[data-td]");if(cb)cb.onchange=()=>toggleTodo(home,tid,cb.checked);
+    const sc=li.querySelector("[data-tcat]");if(sc)sc.onchange=()=>{sc.blur();patchTodo(home,tid,{cat:sc.value,catBy:"you"});toast("Moved to "+catLabel(sc.value))};
+    const nb=li.querySelector("[data-tnow]");if(nb)nb.onclick=()=>{const x=todosOf(home).find(y=>y.id===tid);if(x)patchTodo(home,tid,{prio:isNow(x)?null:"now"})};
+    const db=li.querySelector("[data-tdel]");if(db)db.onclick=()=>deleteTodo(home,tid)});
+  v.querySelectorAll("li[data-ck]").forEach(li=>{const cb=li.querySelector("input[type=checkbox]");cb.onchange=()=>saveEdit(li.dataset.deal,{checks:{[li.dataset.ck]:cb.checked}})});
+  v.querySelectorAll("[data-open]").forEach(b=>b.onclick=()=>openDeal(b.dataset.open));
+  v.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{S.tab=b.dataset.go;ls.set("tab",S.tab);S.open=null;render();window.scrollTo(0,0)});
+  v.querySelectorAll("[data-dismiss]").forEach(b=>b.onclick=()=>{ls.set("dis:"+todayStr()+":"+b.dataset.dismiss,"1");render()});
+  v.querySelectorAll("input[data-fu]").forEach(cb=>cb.onchange=async()=>{if(!cb.checked)return;const ids=cb.dataset.fu.split(","),keys=cb.dataset.fukeys.split(",");for(let i=0;i<ids.length;i++)await saveEdit(ids[i],{checks:{[keys[i]]:true}},true);render();toast("Follow-up marked sent")});
+  const ob=v.querySelector("#ooBox");if(ob)ob.ontoggle=()=>{S.ooOpen=ob.open};
+  v.querySelectorAll("input[data-ak]").forEach(cb=>cb.onchange=()=>{if(cb.checked){markAuto(cb.dataset.ak);toast("Done")}});
+  v.querySelectorAll("input[data-akck]").forEach(cb=>cb.onchange=()=>{if(cb.checked)saveEdit(cb.dataset.akdeal,{checks:{[cb.dataset.akck]:true}})});
+  v.querySelectorAll("input[data-staleok]").forEach(cb=>cb.onchange=()=>{if(cb.checked){saveEdit(cb.dataset.staleok,{staleOk:true});toast("Done")}});
+  v.querySelectorAll("input[data-redone2]").forEach(cb=>cb.onchange=()=>{if(cb.checked){saveRe(cb.dataset.redone2,{done:true,doneAt:new Date().toISOString()});toast("Marked re-engaged")}})}
+function openDeal(id){const t=S.trials.find(x=>x.dealId===id);if(!t)return;S.tab=active(t)?tabOf(t):"opps";ls.set("tab",S.tab);S.open=id;S.editing=null;S.confirm=null;render();
+  setTimeout(()=>{const r=document.querySelector(`.row[data-id="${CSS.escape(id)}"]`);r&&r.scrollIntoView({block:"start",behavior:"smooth"})},30)}
+
+/* ---------- opportunity management ---------- */
+function sdrOf(t){const l=S.live[t.dealId];const p=pipeOf(t.dealId);return (l&&l.sdr)||(p&&p.sdr)||t.sdr||""}
+/* deal size when moving Discovery → Qualified: seats × list price per seat per year */
+const PLANS={team:["Team",1200],ent:["Enterprise",2400]};
+const ENTRE=/\b(api|sso|bulk data|data feed)\b/i;
+function sizeEst(t){const s=t.sizeEstimate;if(s&&Number(s.seats)>0)return{seats:Number(s.seats),plan:PLANS[s.plan]?s.plan:"team",basis:s.basis||"From the call",note:s.note||""};
+  const icp=t.icp||{};const n=Number(icp.salesTeam)||0;if(!n)return{seats:null,plan:"team",basis:"No seat count yet",note:"Not covered on the call and no sales team size in CRM, so enter the seats"};
+  const ent=Number(icp.employees)>=1000||ENTRE.test([t.useCase,(t.status||{}).summary].join(" "));
+  return{seats:n,plan:ent?"ent":"team",basis:"Estimated from sales team",note:`Not covered on the call, so ${n} seat${n>1?"s":""} = their ${n} sellers in CRM${ent?"; Enterprise because "+(Number(icp.employees)>=1000?"1,000+ employees":"they need API access"):""}`}}
+const money=n=>"$"+Math.round(n).toLocaleString();
+function sizeHtml(t){const z=sizeEst(t);const id=esc(t.dealId);const cur=Number((S.live[t.dealId]||{}).amount||t.amount)||0;
+  return `<div class="sz" data-sz><label for="szs-${id}">Deal size</label><input type="number" min="1" step="1" id="szs-${id}" data-szseats value="${z.seats||""}" placeholder="seats" aria-label="Seats"> ×
+   <select id="szp-${id}" data-szplan aria-label="Plan">${Object.entries(PLANS).map(([k,[l,p]])=>`<option value="${k}" ${k===z.plan?"selected":""}>${esc(l)} ${money(p)}</option>`).join("")}</select>
+   = <b data-sztot>${z.seats?money(z.seats*PLANS[z.plan][1]):"–"}</b><span class="chip c-muted" style="margin:0">${esc(z.basis)}</span>
+   <span class="msg" style="flex-basis:100%">${esc(z.note)}${cur?` · CRM amount now ${money(cur)}`:""}. Moving the deal writes this as the amount.</span></div>`}
+function renderOpps(){const v=$("view");if(!S.loaded){v.innerHTML=`<div class="empty">Loading…</div>`;return}
+  const C=toClose().filter(match).sort((a,b)=>(trialInfo(a).end||"").localeCompare(trialInfo(b).end||""));
+  const td=todayStr();const RE=S.reengage.slice().sort((a,b)=>(!!a.done-!!b.done)||(a.date||"9").localeCompare(b.date||"9"));
+  const gone=ranked(inTab("cleared"));
+  const coRow=t=>{const eng=t.engagement||{};const c=credits(t);const onList=S.reengage.some(r=>r.dealId===t.dealId&&!r.done);
+    return `<div class="co-row row" data-id="${esc(t.dealId)}">
+      <div class="top"><strong>${esc(t.company)}</strong><span class="chip c-muted" style="margin:0">${esc(KINDL[kindOf(t)])} · ${esc(stageOf(t).label)}</span></div>
+      <div class="facts"><span><b>${esc(ended(t))}</b></span><span>${lastTouch(t)?"Last contact "+esc(fmtDate(lastTouch(t))):"No reply or call on record"}</span><span>${c.used!=null?c.used+" credits used":"Credits unknown"}</span>${sdrOf(t)?`<span>SDR: ${esc(sdrOf(t))}</span>`:""}${t.amount?`<span>$${Number(t.amount).toLocaleString()}</span>`:""}</div>
+      <div class="acts">${S.confirm&&S.confirm.id===t.dealId?"":`<button class="btn sm primary" data-closelost type="button">Close lost in CRM…</button>`}${t.dealUrl?`<a class="btn sm" href="${esc(t.dealUrl)}" target="_blank" rel="noopener">Open in CRM ↗</a>`:""}
+        ${onList?'<span class="chip c-ok">On re-engage list</span>':`<button class="btn sm" data-toRe type="button">Add to re-engage list</button>`}<button class="btn sm ghost" data-keep type="button">Still working it</button><button class="btn sm ghost" data-open="${esc(t.dealId)}" type="button">Open trial</button></div>
+      ${S.confirm&&S.confirm.id===t.dealId?lostFormHtml(t):""}${S.busy[t.dealId]?`<p class="msg ${S.busy[t.dealId].err?"err":""}">${esc(S.busy[t.dealId].msg)}</p>`:""}
+    </div>`};
+  const MV=S.trials.filter(t=>active(t)&&match(t)&&stageAdvice(t));
+  const PIPE=ranked(S.trials.filter(t=>active(t)&&kindOf(t)==="pipeline"));
+  const booked=PIPE.filter(({t})=>nextMeet(t)),staleL=PIPE.filter(({t})=>staleDiscovery(t)),restL=PIPE.filter(({t})=>!nextMeet(t)&&!staleDiscovery(t));
+  const hubIds=new Set(S.trials.map(t=>t.dealId));const notIn=Object.entries(S.pipe||{}).filter(([id])=>!hubIds.has(id)).map(([id,p])=>Object.assign({id},p)).filter(p=>!S.q||(p.dealname||"").toLowerCase().includes(S.q.toLowerCase()));
+  const unnamed=S.trials.filter(t=>active(t)&&noName(t));
+  const mvRow=t=>{const a=stageAdvice(t);return `<div class="co-row row" data-id="${esc(t.dealId)}" style="border-left-color:var(--warn)">
+      <div class="top"><strong>${esc(dealName(t))}</strong><span class="chip c-muted" style="margin:0">${esc(stageOf(t).label)} → <b>${esc(a.label)}</b></span></div>
+      <div class="facts"><span>${esc(a.why)}</span>${sdrOf(t)?`<span>SDR: ${esc(sdrOf(t))}</span>`:""}</div>
+      ${a.to==="qualified"&&!a.back?sizeHtml(t):""}
+      <div class="acts"><button class="btn sm primary" data-advice="${esc(a.to)}" type="button">${a.back?"Move back to ":"Move to "}${esc(a.label)}${a.to==="qualified"&&!a.back?" + set amount":""}</button>${t.dealUrl?`<a class="btn sm" href="${esc(t.dealUrl)}" target="_blank" rel="noopener">Open in CRM ↗</a>`:""}<button class="btn sm ghost" data-adviceskip="${esc(a.to)}" type="button">Not yet</button><button class="btn sm ghost" data-open="${esc(t.dealId)}" type="button">Open</button></div>
+      ${S.busy[t.dealId]?`<p class="msg ${S.busy[t.dealId].err?"err":""}">${esc(S.busy[t.dealId].msg)}</p>`:""}</div>`};
+  const pRow=(t,note)=>`<tr data-id="${esc(t.dealId)}"><td>${t.dealUrl?`<a href="${esc(t.dealUrl)}" target="_blank" rel="noopener">${esc(dealName(t))}</a>`:esc(dealName(t))}</td><td>${esc(stageOf(t).label)}</td><td>${esc(sdrOf(t)||"–")}</td><td>${esc(note)}</td><td>${S.confirm&&S.confirm.id===t.dealId?"":`<button class="btn sm" data-closelost type="button">Close lost…</button>`}</td></tr>${S.confirm&&S.confirm.id===t.dealId?`<tr data-id="${esc(t.dealId)}"><td colspan="5">${lostFormHtml(t)}${S.busy[t.dealId]?`<p class="msg ${S.busy[t.dealId].err?"err":""}">${esc(S.busy[t.dealId].msg)}</p>`:""}</td></tr>`:""}`;
+  const pTable=(rows)=>`<div class="re" style="margin-top:6px"><table><thead><tr><th style="width:30%">Deal</th><th style="width:16%">Stage</th><th style="width:16%">SDR</th><th>Status</th><th style="width:100px"></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const hsN=Object.keys(S.pipe||{}).length;const inHubOpen=Object.keys(S.pipe||{}).filter(id=>hubIds.has(id)).length;
+  const recon=S.pipe?`<p class="msg" style="margin:0">CRM shows <b>${hsN}</b> open deals under your name · <b>${inHubOpen}</b> are in the hub${notIn.length?` · <b style="color:var(--bad)">${notIn.length} missing</b> (listed under Pipeline below; the next sync adds them)`:" · all accounted for"}.</p>`:'<p class="msg" style="margin:0">Checking CRM for every open deal under your name…</p>';
+  v.innerHTML=`<div class="om">
+   <section><h2>Move these deals<span>${MV.length}</span></h2><p class="lead">Forward: Discovery → Qualified once the first demo is held; Qualified → Evaluation once the trial is live or the validation is submitted. Back: Evaluation → Qualified when the trial was never activated or the validation never submitted.</p>
+    <div class="list">${MV.map(mvRow).join("")||'<div class="empty">Every deal is in the right stage.</div>'}</div></section>
+   <section><h2>Close these out<span>${C.length}</span></h2><p class="lead">The trial ended or was cancelled, nothing is booked, and there's been no reply or call for 10+ days. Close lost here, and say yes to re-engage to add it to the list below with its SDR.</p>
+    <div class="list">${C.map(coRow).join("")||'<div class="empty">Nothing to close out.</div>'}</div></section>
+   <section><h2>Re-engage list<span>${RE.filter(r=>!r.done).length}</span></h2><p class="lead">Deals to revive later, with the SDR to work them with. Due ones show up in Right now; ones due in the next two weeks show under Sales cycle.</p>
+    <div class="re"><table><thead><tr><th style="width:26%">Company</th><th style="width:18%">SDR</th><th style="width:15%">Re-engage on</th><th>Why / angle</th><th style="width:96px"></th></tr></thead><tbody>
+    ${RE.map(r=>`<tr class="${r.done?"done":""}" data-re="${esc(r.id)}"><td>${r.dealUrl?`<a href="${esc(r.dealUrl)}" target="_blank" rel="noopener">${esc(r.company)}</a>`:esc(r.company)}${!r.done&&r.date&&r.date<=td?' <span class="chip c-bad" style="margin:0">due</span>':""}</td>
+      <td><input id="re-sdr-${esc(r.id)}" data-f="sdr" value="${esc(r.sdr||"")}" placeholder="Add SDR" aria-label="SDR"></td>
+      <td><input id="re-date-${esc(r.id)}" type="date" data-f="date" value="${esc(r.date||"")}" aria-label="Re-engage date"></td>
+      <td><input id="re-why-${esc(r.id)}" data-f="why" value="${esc(r.why||"")}" placeholder="Why it stalled, what to lead with" aria-label="Why"></td>
+      <td>${r.done?`<button class="linkbtn" data-redo type="button">Undo</button>`:`<button class="btn sm" data-redone type="button">Done</button>`}<button class="x" data-redel type="button" aria-label="Remove">×</button></td></tr>`).join("")||`<tr><td colspan="5" class="msg">No deals on the list yet. Close one lost with “Re-engage later: Yes”, or add one below.</td></tr>`}
+    </tbody></table>
+    <form class="readd" id="reAdd"><input name="company" placeholder="Company" aria-label="Company" required><input name="sdr" placeholder="SDR" aria-label="SDR"><input name="date" type="date" aria-label="Re-engage date"><input name="why" placeholder="Why / angle" aria-label="Why"><button class="btn sm primary" type="submit">Add</button></form></div></section>
+   ${gone.length?`<details class="more"><summary>Cleared from hub or closed in CRM (${gone.length})</summary><div class="list" style="margin-top:8px">${gone.map(({t,p},i)=>rowHtml(t,p,i)).join("")}</div></details>`:""}
+  </div>`;
+  v.querySelectorAll("[data-sz]").forEach(box=>{const si=box.querySelector("[data-szseats]"),sp=box.querySelector("[data-szplan]"),tot=box.querySelector("[data-sztot]");
+    const upd=()=>{const n=Number(si.value);tot.textContent=n>0?money(n*PLANS[sp.value][1]):"–"};si.oninput=upd;sp.onchange=()=>{upd();sp.blur()};si.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();si.blur()}}});
+  v.querySelectorAll("[data-advice]").forEach(b=>b.onclick=async()=>{const row=b.closest("[data-id]");const id=row.dataset.id;const to=b.dataset.advice;const props={dealstage:to};let lbl=STAGEN[to]||stageLabel(to);
+    const box=row.querySelector("[data-sz]");if(box){const n=Number(box.querySelector("[data-szseats]").value);const pk=box.querySelector("[data-szplan]").value;
+      if(n>0){props.amount=String(Math.round(n*PLANS[pk][1]));lbl+=" · amount "+money(Number(props.amount))+" ("+n+" × "+PLANS[pk][0]+")"}
+      else lbl+=" (no seats entered, amount left as is)"}
+    b.disabled=true;const ok=await pushDeal(id,props,lbl);if(ok&&to==="evaluation")saveEdit(id,{checks:{moveDeal:true}},true);render()});
+  v.querySelectorAll("[data-adviceskip]").forEach(b=>b.onclick=()=>{const id=b.closest("[data-id]").dataset.id;saveEdit(id,{adviceSkip:b.dataset.adviceskip});toast("Hidden until the suggestion changes")});
+  v.querySelectorAll("[data-toRe],[data-tore]").forEach(b=>b.onclick=()=>{const id=b.closest("[data-id]").dataset.id;const t=S.trials.find(x=>x.dealId===id);addRe({dealId:id,company:t.company,dealUrl:t.dealUrl||null,sdr:sdrOf(t),date:"",why:ended(t)||""});toast("Added to the re-engage list")});
+  v.querySelectorAll("tr[data-re]").forEach(tr=>{const id=tr.dataset.re;
+    tr.querySelectorAll("input[data-f]").forEach(i=>i.onchange=()=>{const val=i.value.trim();i.blur();saveRe(id,{[i.dataset.f]:val})});
+    const d=tr.querySelector("[data-redone]");if(d)d.onclick=()=>saveRe(id,{done:true,doneAt:new Date().toISOString()});
+    const u=tr.querySelector("[data-redo]");if(u)u.onclick=()=>saveRe(id,{done:false});
+    tr.querySelector("[data-redel]").onclick=()=>{S.reengage=S.reengage.filter(r=>r.id!==id);render();S.db&&S.db.doc("reengage/"+id).delete().catch(()=>toast("Couldn't remove it"))}});
+  $("reAdd").onsubmit=ev=>{ev.preventDefault();document.activeElement&&document.activeElement.blur();const f=new FormData(ev.target);const company=String(f.get("company")||"").trim();if(!company)return;
+    const t=S.trials.find(x=>(x.company||"").toLowerCase()===company.toLowerCase());
+    addRe({dealId:t?t.dealId:null,company:t?t.company:company,dealUrl:t?t.dealUrl:null,sdr:String(f.get("sdr")||"").trim()||(t?sdrOf(t):""),date:String(f.get("date")||""),why:String(f.get("why")||"").trim()});ev.target.reset();toast("Added")};
+  bindRows();bindItems(v)}
+async function addRe(r){if(!S.db){toast("Can't save: hub data unavailable");return}const id=r.dealId?"d"+r.dealId:"m"+uid();
+  const doc=Object.assign({id,done:false,addedAt:new Date().toISOString()},r);S.reengage=S.reengage.filter(x=>x.id!==id).concat([doc]);render();
+  try{await S.db.doc("reengage/"+id).set(doc)}catch(e){toast("Couldn't save. Try again.")}}
+async function saveRe(id,patch){const cur=S.reengage.find(r=>r.id===id);if(!cur||!S.db)return;const next=Object.assign({},cur,patch,{updatedAt:new Date().toISOString()});
+  S.reengage=S.reengage.map(r=>r.id===id?next:r);render();try{await S.db.doc("reengage/"+id).set(next)}catch(e){toast("Couldn't save. Try again.")}}
+
+/* ---------- events ---------- */
+function bindRows(){document.querySelectorAll("#view [data-id]").forEach(row=>{const id=row.dataset.id;const q=s=>row.querySelector(s);
+  const sum=q(".sum");if(sum)sum.onclick=()=>{S.open=S.open===id?null:id;S.confirm=null;S.editing=null;render()};
+  row.querySelectorAll("[data-copy]").forEach(b=>b.onclick=ev=>{ev.stopPropagation();copy(b.dataset.copy,b)});
+  row.querySelectorAll("[data-check]").forEach(cb=>cb.onchange=()=>saveEdit(id,{checks:{[cb.dataset.check]:cb.checked}}));
+  row.querySelectorAll("[data-todo]").forEach(cb=>cb.onchange=()=>toggleTodo(cb.dataset.home||id,cb.dataset.todo,cb.checked));
+  row.querySelectorAll("[data-deltodo]").forEach(b=>b.onclick=()=>deleteTodo(b.dataset.home||id,b.dataset.deltodo));
+  const af=q("[data-addtodo]");if(af)af.onsubmit=ev=>{ev.preventDefault();const i=af.querySelector("input[type=text]");const d=af.querySelector("input[type=date]");if(i.value.trim()){addTodo(id,i.value.trim(),d.value);i.value="";d.value="";i.blur()}};
+  const note=q("[data-note]");if(note){let to;note.oninput=()=>{clearTimeout(to);to=setTimeout(()=>saveEdit(id,{notes:note.value},true),800)}}
+  const send=q("[data-send]");if(send)send.onchange=()=>{ls.set("send:"+id,send.value.trim()||null);send.blur();toast("Saved on this device");render()};
+  const sn=q("[data-snippet]");if(sn)sn.onclick=()=>{const t=S.trials.find(x=>x.dealId===id);const le=loginEmail(t)||"";const link=(q("[data-send]")||{}).value||ls.get("send:"+id)||"";
+    if(!link){toast("Paste the secure-share link first");return}
+    copy(`Login: ${le}\nTemporary password: ${link}`,sn,"Login + secure link copied")};
+  const sel=q("[data-stage]");if(sel)sel.onchange=()=>{const t=S.trials.find(x=>x.dealId===id);S.lostDraft=null;S.busy[id]=null;S.confirm=sel.value===stageOf(t).id?null:{id,stageId:sel.value,label:sel.options[sel.selectedIndex].text};sel.blur();render()};
+  const lf=q("[data-lostform]");if(lf){
+    const grab=()=>{const f=new FormData(lf);const prev=S.lostDraft&&S.lostDraft.id===id?S.lostDraft:{};const g=k=>f.has(k)?String(f.get(k)||"").trim():(prev[k]||"");return{id,tier1:g("tier1"),tier2:g("tier2"),reengage:g("reengage"),comp:g("comp"),compDetail:g("compDetail"),gap:g("gap"),ghost:g("ghost"),reason:g("reason"),rdate:g("rdate"),noReason:g("noReason")}};
+    lf.addEventListener("change",ev=>{S.lostDraft=grab();const n=ev.target.name;if(["tier1","tier2","reengage","comp"].includes(n)){const r=LOSTRULES[S.lostDraft.tier1]||{t2:[],comp:[]};if(!r.t2.includes(S.lostDraft.tier2))S.lostDraft.tier2="";if(!r.comp.includes(S.lostDraft.comp))S.lostDraft.comp="";ev.target.blur();render()}});
+    lf.onsubmit=async ev=>{ev.preventDefault();const d=grab();S.lostDraft=d;const m=lf.querySelector("[data-lostmsg]");
+      const miss=[];const RR=LOSTRULES[d.tier1]||{};
+      if(!d.tier1)miss.push("Reason");if(!d.tier2)miss.push("Detail");if(!d.reengage)miss.push("Re-engage later?");
+      if(RR.needComp&&!d.comp)miss.push("Competitor name");if(RR.needComp&&d.comp==="Other"&&!d.compDetail)miss.push("Which competitor");
+      if(d.tier2==="Missing feature"&&!d.gap)miss.push("What was missing");if(d.tier2==="Went dark"&&!d.ghost)miss.push("Who went dark");
+      if(d.reengage==="Yes"&&!d.rdate)miss.push("Re-engage date");if(d.reengage==="No"&&!d.noReason)miss.push("Why not re-engage");
+      if(miss.length){m.textContent="Fill in: "+miss.join(", ");return}
+      const props={dealstage:"closedlost",lost_reason_tier1:d.tier1,lost_reason_tier2:d.tier2,lost_reengage:d.reengage};
+      if(RR.needComp){props.lost_competitor=d.comp;if(d.compDetail)props.lost_competitor_detail=d.compDetail}
+      if(d.tier1==="No decision")props.lost_competitor="No Competitor";
+      if(d.tier2==="Missing feature")props.lost_gap_details=d.gap;if(d.tier2==="Went dark")props.lost_ghosted_by=d.ghost;
+      if(d.reengage==="Yes")props.reengage_date=d.rdate;if(d.reengage==="No")props.no_reengage_reason=d.noReason;
+      if(d.reason)props.lost_notes=d.reason;
+      document.activeElement&&document.activeElement.blur();
+      const ok=await pushDeal(id,props,"Closed Lost");if(ok){S.confirm=null;S.lostDraft=null;const t=S.trials.find(x=>x.dealId===id);if(d.reengage==="Yes"&&t){addRe({dealId:id,company:t.company,dealUrl:t.dealUrl||null,sdr:sdrOf(t),date:d.rdate,why:[d.tier2,d.reason].filter(Boolean).join(" · ")});toast("Closed lost and added to the re-engage list")}render()}};
+  }
+  const ok=q("[data-confirm]");if(ok)ok.onclick=()=>moveDeal(id);
+  const no=q("[data-cancel]");if(no)no.onclick=()=>{S.confirm=null;S.lostDraft=null;render()};
+  const fs=q("[data-fusubj]"),fb=q("[data-fubody]");
+  if(fs||fb){let to;const save=()=>{clearTimeout(to);to=setTimeout(()=>saveEdit(id,{followupDraft:{subject:fs.value,body:fb.value}},true),700)};fs.oninput=save;fb.oninput=save}
+  const cs=q("[data-copysubj]");if(cs)cs.onclick=()=>copy(fs.value,cs,"Subject copied");
+  const cb2=q("[data-copybody]");if(cb2)cb2.onclick=()=>{const t=S.trials.find(x=>x.dealId===id);const b=fillBody(t,fb.value);copy(b,cb2,/\[[^\]]+\]/.test(b)?"Copied. Fill in the [brackets] before sending.":"Email copied")};
+  const sent=q("[data-sent]");if(sent)sent.onclick=()=>saveEdit(id,{followupSentAt:new Date().toISOString(),checks:{sendLogin:true}});
+  const uns=q("[data-unsent]");if(uns)uns.onclick=()=>saveEdit(id,{followupSentAt:null});
+  const rd=q("[data-redraft]");if(rd)rd.onclick=()=>{const t=S.trials.find(x=>x.dealId===id);rd.disabled=true;saveEdit(id,{followupDraft:null},true);requestDraft(id,t.company)};
+  const rf=q("[data-resetfu]");if(rf)rf.onclick=()=>saveEdit(id,{followupDraft:null});
+  row.querySelectorAll("[data-dismiss]").forEach(b=>b.onclick=()=>{ls.set("dis:"+todayStr()+":"+b.dataset.dismiss,"1");render()});
+  const si=q("[data-billingin]");if(si)si.onchange=()=>{const v=si.value.trim();if(!v)return;const link=/^cust_/.test(v)?BILLING_BASE+v:v;si.blur();S.billingFix=null;saveEdit(id,{billingLink:link});toast("Billing link saved")};
+  const sf=q("[data-billingfix]");if(sf)sf.onclick=()=>{S.billingFix=id;render();setTimeout(()=>{const i=document.getElementById("billing-"+id);i&&i.focus()},20)};
+  const sc=q("[data-billingclear]");if(sc)sc.onclick=()=>saveEdit(id,{billingLink:null});
+  const pn=q("[data-pwnew]");if(pn)pn.onclick=newPw;
+  const pc=q("[data-pwcopy]");if(pc)pc.onclick=()=>copy(S.pw,pc);
+  const bg=q("[data-bwgo]");if(bg)bg.addEventListener("click",()=>copy(S.pw,null,"Password copied. Paste it into a new Text Send."));
+  const ls2=q("[data-loginsent]");if(ls2)ls2.onclick=()=>saveEdit(id,{checks:{sendLogin:true}});
+  const dv=q("[data-dvsent]");if(dv)dv.onclick=()=>saveEdit(id,{checks:{submitDV:true}});
+  const hd=row.querySelector(":scope>[data-hide]");if(hd)hd.onclick=ev=>{ev.stopPropagation();if(S.open===id)S.open=null;saveEdit(id,{archived:true});toast("Hidden from the hub. CRM is unchanged. Restore it under Opp management.")};
+  const pin=q("[data-pin]");if(pin)pin.onclick=()=>saveEdit(id,{pinned:!edit(id).pinned});
+  const ar=q("[data-archive]");if(ar)ar.onclick=()=>{S.open=null;saveEdit(id,{archived:true});toast("Cleared. Find it in Opp management.")};
+  const kd=q("[data-kind]");if(kd)kd.onchange=()=>{kd.blur();const k=kd.value;S.tab=k==="qualified"?"validation":k;ls.set("tab",S.tab);saveEdit(id,{kind:k,source:k==="inbound"?"inbound":"sales-led"});toast("Moved to "+KINDL[k])};
+  const wt=q("[data-waiting]");if(wt)wt.onchange=()=>saveEdit(id,{waiting:wt.checked});
+  const wa=q("[data-waitauto]");if(wa)wa.onclick=()=>saveEdit(id,{waiting:null});
+  const wn=q("[data-waitnote]");if(wn){wn.onchange=()=>{saveEdit(id,{waitNote:wn.value.trim()},true);wn.blur();render()};wn.onkeydown=ev=>{if(ev.key==="Enter"){ev.preventDefault();wn.blur()}}}
+  const clb=q("[data-closelost]");if(clb)clb.onclick=()=>{S.lostDraft=null;S.busy[id]=null;S.confirm={id,stageId:"closedlost",label:"Closed Lost"};render()};
+  const kp=q("[data-keep]");if(kp)kp.onclick=()=>{saveEdit(id,{stillActive:true,evalDone:null});toast("Kept active. It won't come back here until you mark it finished.")};
+  const fin=q("[data-finish]");if(fin)fin.onclick=()=>{saveEdit(id,{evalDone:true,stillActive:null});toast("Moved to Opp management to close out")};
+  const rs=q("[data-restore]");if(rs)rs.onclick=()=>{saveEdit(id,{archived:false});toast("Restored")};
+  const eb=q("[data-editbtn]");if(eb)eb.onclick=()=>{S.editing=S.editing===id?null:id;render()};
+  const ef=q("[data-editform]");if(ef){
+    ef.onsubmit=ev=>{ev.preventDefault();const f=new FormData(ef);const d=f.get("nextStepDate");const ca=f.get("creditsAllocated");
+      const o={nextStep:f.get("nextStep").trim()||null,nextStepDate:d?new Date(d).toISOString():null,summary:f.get("summary").trim()||null,health:f.get("health"),loginEmail:f.get("loginEmail").trim()||null,creditsAllocated:ca===""?null:Number(ca),at:new Date().toISOString()};
+      const t=S.trials.find(x=>x.dealId===id);const st=t.status||{};
+      if(o.summary===st.summary)o.summary=null;if(o.health===st.health)o.health=null;if(o.loginEmail===(t.trial||{}).loginEmail)o.loginEmail=null;if(o.creditsAllocated===(t.trial||{}).creditsAllocated)o.creditsAllocated=null;
+      if(o.nextStep===st.nextStep&&!d)o.nextStep=null;
+      S.editing=null;document.activeElement&&document.activeElement.blur();saveEdit(id,{overrides:o});toast("Saved")};
+    q("[data-canceledit]").onclick=()=>{S.editing=null;render()};
+    q("[data-resetedit]").onclick=()=>{S.editing=null;document.activeElement&&document.activeElement.blur();saveEdit(id,{overrides:{}});toast("Back to synced values")};
+  }
+})}
+function todosOf(id){return (edit(id).todos||[])}
+function setTodos(id,list){return saveEdit(id,{todos:list})}
+function patchTodo(id,tid,patch){return setTodos(id,todosOf(id).map(x=>x.id===tid?Object.assign({},x,patch):x))}
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+function matchCo(text){const s=text.toLowerCase();let best=null;
+  S.trials.filter(active).forEach(t=>{const n=(t.company||"").toLowerCase().replace(/\(.*?\)/g,"").trim();if(!n)return;const w=n.split(/[\s/]+/)[0];
+    if(s.includes(n)||(w.length>=4&&new RegExp("\\b"+reEsc(w)+"\\b").test(s))){if(!best||n.length>best.n.length)best={id:t.dealId,n}}});
+  return best?best.id:null}
+const CATRE={admin:/\b(training|trainings|course|certif\w*|expenses?|reimburs\w*|pto|vacation|benefits?|payroll|1:1|one.on.one|timesheet|compliance|hr|learning|lms|module|quiz|enablement session)\b/i,
+  process:/\b(process|workflow|templates?|automat\w*|playbook|improve|streamline|sop|cadence|my system|trial hub|tracker|checklist|how i)\b/i,
+  cycle:/\b(sdrs?|bdrs?|reactivat\w*|re-?engag\w*|revive|pipeline|forecast|clean ?up|close out|close lost|stale|handoff|hand-off|deal review|manager)\b/i};
+function guessCat(text){for(const c of ["admin","process"])if(CATRE[c].test(text))return c;return"prospect"}
+async function quickAdd(text,due,dealId){dealId=dealId||matchCo(text);const cat=guessCat(text);const tid=uid();const now=new Date().toISOString();
+  await setTodos("_general",todosOf("_general").concat([{id:tid,text,cat,catBy:"guess",dealId:dealId||null,done:false,prio:"now",due:due||null,at:now,changedAt:now}]));
+  toast("Added to Right now"+(dealId?" · "+coName(dealId):""))}
+function addTodo(dealId,text,due){return quickAdd(text,due,dealId)}
+async function setTaskStatus(){return false}
+function toggleTodo(home,tid,done){const x=todosOf(home).find(y=>y.id===tid);if(!x)return;patchTodo(home,tid,{done,changedAt:new Date().toISOString()});if(x.hsTaskId)setTaskStatus(x.hsTaskId,done)}
+function deleteTodo(home,tid){const x=todosOf(home).find(y=>y.id===tid);setTodos(home,todosOf(home).filter(y=>y.id!==tid));if(x&&x.hsTaskId&&!x.done)setTaskStatus(x.hsTaskId,true)}
+function startTaskWatch(){}
+async function saveEdit(id,patch,quiet){if(!S.db){toast("Can't save: hub data unavailable");return}
+  const cur=edit(id);const next=Object.assign({},cur,patch,{updatedAt:new Date().toISOString()});
+  if(patch.checks)next.checks=Object.assign({},cur.checks||{},patch.checks);
+  S.edits[id]=next;if(!quiet)render();
+  try{await S.db.doc("edits/"+id).set(next)}catch(e){toast("Couldn't save. Try again.")}}
+async function moveDeal(id){const c=S.confirm;if(!c)return;
+  const ok=await pushDeal(id,{dealstage:c.stageId},c.label);
+  if(ok){S.confirm=null;if(c.stageId==="evaluation")await saveEdit(id,{checks:{moveDeal:true}})}
+  render()}
+/* demo: CRM writes are simulated against the local store */
+async function pushDeal(id,props,label){S.busy[id]={msg:"Updating CRM… (simulated)"};render();await new Promise(r=>setTimeout(r,400));
+  const patch={};if(props.dealstage){patch.stageId=props.dealstage;patch.stage=stageLabel(props.dealstage)}if(props.amount)patch.amount=Number(props.amount);
+  const extra=Object.fromEntries(Object.entries(props).filter(([k])=>!["dealstage","amount"].includes(k)));if(Object.keys(extra).length)patch.crmFields=extra;
+  try{await S.db.doc("trials/"+id).update(patch)}catch(e){S.busy[id]={err:true,msg:"Couldn't save in the demo store."};render();return false}
+  S.busy[id]={msg:"Simulated CRM update: "+label+". Nothing left this browser."};toast("Simulated CRM update");render();return true}
+/* ---------- post-call ---------- */
+S.requests={};S.pcSel=null;S.pcDeals=[];
+function reqFor(id){return S.requests[id]}
+function fuChip(t){const r=reqFor(t.dealId);const e=edit(t.dealId);
+  if(r&&["pending","working"].includes(r.status))return '<span class="chip c-acc" style="display:block;margin-bottom:4px">Drafting email…</span>';
+  if(t.followup&&!e.followupSentAt)return '<span class="chip c-warn" style="display:block;margin-bottom:4px">Follow-up to send</span>';return ""}
+function fuText(t){const e=edit(t.dealId);const f=t.followup||{};const d=e.followupDraft||{};return{subject:d.subject??f.subject??"",body:d.body??f.body??""}}
+function fillBody(t,body){const send=ls.get("send:"+t.dealId);const le=loginEmail(t);let b=body;if(send)b=b.replace(/\[secure link\]/gi,send);if(le)b=b.replace(/\[login email\]/gi,le);return b}
+function followupHtml(t){const r=reqFor(t.dealId);const f=t.followup;const e=edit(t.dealId);const fs0=fuState(t);if(e.followupSentAt||(fs0&&fs0.sent))return "";
+  const working=r&&["pending","working"].includes(r.status);
+  if(!f&&!r)return "";
+  if(!f&&working)return `<section class="sec"><h3>Follow-up email</h3><div class="fu"><p>${r.status==="pending"?"Starting up…":"Drafting your email from the deal notes…"}</p><p class="msg">Demo: a templated draft appears in a moment.</p></div></section>`;
+  if(!f&&r&&r.status==="error")return `<section class="sec"><h3>Follow-up email</h3><div class="fu"><p class="msg err">Couldn't draft it: ${esc(r.note||r.message||"unknown error")}</p><div><button class="btn sm" data-redraft type="button">Try again</button></div></div></section>`;
+  if(!f)return "";
+  const x=fuText(t);const addr=(l)=>(l||[]).map(a=>`<button class="copy" data-copy="${esc(a.email)}" type="button" title="${esc(a.name||"")}">${esc(a.email)}</button>`).join("");
+  const toAll=(f.to||[]).map(a=>a.email).join("; ");const ccAll=(f.cc||[]).map(a=>a.email).join("; ");
+  return `<section class="sec"><h3>Follow-up email${e.followupSentAt?" · sent "+esc(fmtDate(e.followupSentAt)):""}${working?" · redrafting…":""}</h3><div class="fu">
+    <div class="addr"><b>To</b>${addr(f.to)||'<span class="none">no recipients found</span>'}${toAll?`<button class="btn sm" data-copy="${esc(toAll)}" type="button">Copy all</button>`:""}</div>
+    ${(f.cc||[]).length?`<div class="addr"><b>CC</b>${addr(f.cc)}<button class="btn sm" data-copy="${esc(ccAll)}" type="button">Copy all</button></div>`:""}
+    <input class="subj" id="fus-${esc(t.dealId)}" data-fusubj value="${esc(x.subject)}" aria-label="Subject">
+    <textarea id="fub-${esc(t.dealId)}" data-fubody aria-label="Email body">${esc(x.body)}</textarea>
+    ${(f.flags||[]).map(g=>`<div class="flag">Check: ${esc(g)}</div>`).join("")}
+    <div class="bar2"><button class="btn sm" data-copysubj type="button">Copy subject</button><button class="btn sm primary" data-copybody type="button">Copy email</button>
+      ${e.followupSentAt?`<button class="btn sm ghost" data-unsent type="button">Mark not sent</button>`:`<button class="btn sm" data-sent type="button">Mark as sent</button>`}
+      ${e.followupDraft?`<button class="btn sm ghost" data-resetfu type="button">Undo my edits</button>`:""}</div>
+    
+  </div></section>`}
+/* demo: drafts a templated follow-up from the deal's own promises instead of firing the call-notes agent */
+async function requestDraft(id,company){const rid="r"+Date.now().toString(36)+uid();
+  await S.db.doc("requests/"+rid).set({dealId:id,company,requestedAt:new Date().toISOString(),status:"working"});toast("Drafting a follow-up (demo: templated)");
+  setTimeout(async()=>{const t=S.trials.find(x=>x.dealId===id);if(!t)return;const inc=fuIncludes(t);const first=(((t.contacts||[]).find(c=>c.primary)||{}).name||"there").split(" ")[0];
+    const body=`Hi ${first},\n\nThanks for the time. Next steps:\n${(inc.length?inc:["Recap of what we covered"]).map(x=>"- "+x).join("\n")}\n\nDoes next week work for a quick check-in?\n\nBest,\n${DEMO.repFirst}`;
+    await S.db.doc("trials/"+id).update({followup:{to:(t.contacts||[]).filter(c=>c.primary&&c.email).map(c=>({name:c.name,email:c.email})),cc:[],subject:t.company+" + "+DEMO.org+": next steps",body,flags:["Demo draft: built from the deal's promises, not from a real call"]}});
+    await S.db.doc("requests/"+rid).update({status:"done"})},1500)}
+S.co={};
+function todayStr(){return new Date().toLocaleDateString("en-CA",{timeZone:tz})}
+/* demo: company trial data and the CRM pipeline come from the mock store */
+function startLive(){const m={};Object.entries(STORE.companies||{}).forEach(([id,c])=>{if(c)m[id]=c});S.co=m;
+  const p={};S.trials.forEach(t=>{if(!t.ownedBy&&!["closedwon","closedlost"].includes(t.stageId))p[t.dealId]={dealname:t.company+" - New Deal",dealstage:t.stageId,createdate:t.createdAt,sdr:t.sdr,amount:t.amount,nextMeetingStart:(t.nextMeeting||{}).start||""}});
+  Object.assign(p,STORE.extraPipe||{});S.pipe=p}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{S.tab=b.dataset.tab;ls.set("tab",S.tab);S.open=null;S.editing=null;render()});
+$("q").oninput=e=>{S.q=e.target.value.trim();render()};
+$("refreshBtn").onclick=async()=>{const b=$("refreshBtn");b.disabled=true;b.textContent="Syncing…";
+  await S.db.doc("meta/sync").update({running:true,requestedAt:new Date().toISOString()});
+  setTimeout(async()=>{await S.db.doc("meta/sync").update({running:false,lastSync:new Date().toISOString()});b.disabled=false;b.textContent="Refresh now";toast("Demo sync finished. No live data is used.")},1200)};
+/* ---------- data (demo: local mock store, no live integrations) ---------- */
+(()=>{const db=demoDb;S.db=db;
+  db.collection("trials").onSnapshot(s=>{S.trials=s.docs.map(d=>Object.assign({dealId:d.id},d.data()));startLive();S.loaded=true;render()});
+  db.collection("edits").onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());S.edits=m;render()});
+  db.collection("reengage").onSnapshot(s=>{S.reengage=s.docs.map(d=>Object.assign({id:d.id},d.data()));render()});
+  db.collection("rebook").onSnapshot(s=>{S.rebook=s.docs.map(d=>Object.assign({id:d.id},d.data()));render()});
+  db.collection("updates").onSnapshot(s=>{S.updates=s.docs.map(d=>Object.assign({id:d.id},d.data()));render()});
+  db.doc("meta/sync").onSnapshot(s=>{S.sync=s.exists?s.data():null;renderSync()});
+  db.collection("requests").onSnapshot(s=>{const m={};s.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.requestedAt||"").localeCompare(a.requestedAt||"")).forEach(r=>{if(r.dealId&&!m[r.dealId])m[r.dealId]=r});S.requests=m;render()});
+  db.doc("meta/alerts").onSnapshot(s=>{S.alerts=s.exists?s.data():null;render()});
+  db.doc("meta/config").onSnapshot(s=>{S.config=s.exists?s.data():{}});
+  setInterval(renderSync,60000);
+  const rb=$("demoReset");rb.onclick=()=>{if(rb.dataset.arm){demoReset();return}rb.dataset.arm="1";rb.textContent="Click again to reset";setTimeout(()=>{delete rb.dataset.arm;rb.textContent="Reset demo data"},4000)};
+  /* links to placeholder .example.com systems explain themselves instead of opening */
+  document.addEventListener("click",ev=>{const a=ev.target.closest&&ev.target.closest('a[href*=".example.com"]');if(!a)return;ev.preventDefault();
+    const h=a.getAttribute("href");toast("Demo: in the real tool this opens "+(/crm\./.test(h)?"the CRM record":/billing\./.test(h)?"the billing record":/usage\./.test(h)?"the product-usage dashboard":"the password-sharing tool"))},true);
+})();
+render();
+})();
+</script>
+
+</body></html>
