@@ -1,0 +1,24 @@
+# Sales Brain
+
+AI skills I've built with Claude to handle the prep and admin around selling. I'm an account executive, and each one starts from a real part of the job.
+
+Take anything useful. Everything here is a generalized template: names, IDs and links are placeholders, and all examples are fictional.
+
+## Skills
+
+| Skill | The problem | What it does | Works with |
+|---|---|---|---|
+| [mid-deal-meeting-prep](mid-deal-meeting-prep/) | Context for a follow-up call is scattered across the CRM, call recordings and email | Creates a one-screen prep card in Notion for every follow-up call in the week | HubSpot, Fathom or Granola, Outlook, Notion |
+
+## What's a skill?
+
+A skill is a set of written instructions that Claude follows for a specific job. It says where to look, what to decide, what to produce and what to avoid. No code needed: each one here is a single `SKILL.md` file you can read in a few minutes.
+
+## Use one yourself
+
+1. Open the skill's folder and read its README.
+2. Copy `SKILL.md` and replace each `<PLACEHOLDER>` with your own values.
+3. Add it to Claude as a skill and connect the apps it lists.
+4. Try it on one meeting before you run a full week.
+
+Keep your filled-in copy private. It will contain your own IDs and emails.
