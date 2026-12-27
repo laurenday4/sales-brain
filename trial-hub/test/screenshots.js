@@ -1,0 +1,23 @@
+// Captures the README tour images from the demo build (synthetic data only).
+const {chromium}=require('playwright');const path=require('path');
+const ROOT=path.resolve(__dirname,'..');const PAGE='file://'+path.join(ROOT,'index.html');const OUT=path.join(ROOT,'docs','screenshots');
+(async()=>{const b=await chromium.launch();
+  const fresh=async(w=1280,h=900)=>{const ctx=await b.newContext({viewport:{width:w,height:h},deviceScaleFactor:2});const p=await ctx.newPage();
+    await p.goto(PAGE);await p.addStyleTag({content:'.toast{display:none!important} *{caret-color:transparent!important}'});await p.waitForTimeout(500);return p};
+  const tab=async(p,t)=>{await p.click(`.tab[data-tab=${t}]`);await p.waitForTimeout(250)};
+  const el=async(p,sel,name)=>{await p.locator(sel).first().screenshot({path:path.join(OUT,name+'.png')})};
+  let p=await fresh();await p.screenshot({path:path.join(OUT,'01-overview.png')});
+  await el(p,'#view','02-priorities');
+  await tab(p,'todo');await el(p,'#view','03-todo');
+  await tab(p,'trial');await p.click('.row[data-id="D-1001"] .sum');await p.waitForTimeout(250);await el(p,'.row[data-id="D-1001"]','04-trial-card');
+  await tab(p,'validation');await p.click('.row[data-id="D-1004"] .sum');await p.waitForTimeout(250);await el(p,'.row[data-id="D-1004"] .detail .col:last-child','05-followup');
+  await tab(p,'inbound');await p.click('details.spam summary');await p.waitForTimeout(200);await el(p,'#view','06-inbound');
+  await tab(p,'opps');await el(p,'.om > section:first-child','07-stage-move');
+  await p.click('.co-row [data-closelost]');await p.waitForTimeout(200);
+  await p.selectOption('select[name=tier1]','No decision');await p.waitForTimeout(150);await p.selectOption('select[name=tier2]','Went dark');await p.waitForTimeout(150);
+  await p.fill('input[name=ghost]','Whole buying committee');await p.press('input[name=ghost]','Tab');await p.selectOption('select[name=reengage]','Yes');await p.waitForTimeout(200);
+  await p.fill('input[name=rdate]','2027-04-01');await p.evaluate(()=>document.activeElement.blur());await p.waitForTimeout(150);
+  await el(p,'.om > section:nth-child(2)','08-close-lost');
+  await tab(p,'updates');await el(p,'.uper','09-key-updates');
+  const m=await fresh(390,844);await m.screenshot({path:path.join(OUT,'10-mobile.png')});
+  await b.close();console.log('done')})();
